@@ -1704,12 +1704,7 @@
     }
 
     async function executarAcao(action, payload) {
-      const acoesCriacaoComId = new Set([
-        'criar_condominio', 'criar_reserva', 'criar_bloqueio',
-        'upsert_unidade', 'importar_unidades', 'criar_perfil'
-      ]);
-
-      // Atualiza imediatamente na tela para ações que não dependem de resposta prévia
+      // Atualiza a tela imediatamente antes da rede
       if (action !== 'criar_condominio') {
         aplicarMutacaoLocal(action, payload);
         salvarCacheLocal();
@@ -1718,7 +1713,7 @@
         }
       }
 
-      setSyncStatus(true, 'Salvando...');
+      setSyncStatus(true, 'Gravando...');
       try {
         const resp = await fetch('/api/db', {
           method: 'POST',
@@ -1728,17 +1723,29 @@
         const data = await resp.json().catch(() => ({}));
 
         if (!resp.ok) {
-          mostrarToast(`❌ ${data.error || 'Erro ao salvar.'}`);
+          mostrarToast(`❌ ${data.error || 'Erro ao salvar no banco.'}`);
           await carregarDadosIsolados(true);
           return false;
         }
 
-        // Apenas criações precisam buscar o ID real gerado no banco (e fazem isso em segundo plano)
-        if (action === 'criar_condominio') {
+        // Se o backend devolver o ID real gerado (data.id), atualiza localmente sem refazer GET de 204 kB
+        if (data.id && action === 'criar_reserva') {
+          const ultima = state.reservas[state.reservas.length - 1];
+          if (ultima) ultima.id = Number(data.id);
+          salvarCacheLocal();
+        } else if (action === 'criar_condominio') {
           await carregarDadosIsolados(false);
-        } else if (acoesCriacaoComId.has(action)) {
-          carregarDadosIsolados(true);
         }
+
+        return true;
+      } catch {
+        mostrarToast('❌ Falha de conexão ao gravar.');
+        await carregarDadosIsolados(true);
+        return false;
+      } finally {
+        setSyncStatus(false);
+      }
+    }
 
         return true;
       } catch {

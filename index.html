@@ -9,15 +9,163 @@
   <style>
     :root {
       --brand: #f59e0b;
-      --brand-soft: rgba(245, 158, 11, 0.12);
-      --brand-border: rgba(245, 158, 11, 0.35);
+      --brand-text: #f59e0b;
+      --brand-contrast: #09090b;
+      --brand-soft: rgba(245, 158, 11, 0.14);
+      --brand-border: rgba(245, 158, 11, 0.38);
     }
-    body { font-family: 'Inter', sans-serif; background-color: #09090b; color: #f4f4f5; }
-    .bg-brand { background-color: var(--brand); }
-    .text-brand { color: var(--brand); }
-    .border-brand { border-color: var(--brand); }
-    .bg-brand-soft { background-color: var(--brand-soft); }
-    .border-brand-soft { border-color: var(--brand-border); }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .bg-brand { background-color: var(--brand) !important; color: var(--brand-contrast) !important; }
+    .text-brand { color: var(--brand-text) !important; }
+    .border-brand { border-color: var(--brand) !important; }
+    .bg-brand-soft { background-color: var(--brand-soft) !important; }
+    .border-brand-soft { border-color: var(--brand-border) !important; }
+
+    /* ===================================================================== */
+    /* TEMA CLARO (BRANCO & TONS HARMONIZADOS COM O SISTEMA)                 */
+    /* ===================================================================== */
+    body.theme-light {
+      background-color: #f8fafc !important;
+      color: #0f172a !important;
+    }
+
+    /* Fundos principais e cards */
+    body.theme-light .bg-\[\#09090b\] { background-color: #f8fafc !important; }
+    body.theme-light .bg-\[\#121215\] {
+      background-color: #ffffff !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    body.theme-light .bg-\[\#18181c\],
+    body.theme-light .bg-\[\#141417\],
+    body.theme-light .bg-\[\#141418\],
+    body.theme-light .bg-\[\#0d0d10\],
+    body.theme-light .bg-\[\#0e0e11\] {
+      background-color: #f1f5f9 !important;
+    }
+    body.theme-light .bg-zinc-900,
+    body.theme-light .bg-zinc-900\/90,
+    body.theme-light .bg-zinc-900\/60,
+    body.theme-light .bg-zinc-900\/40 {
+      background-color: #f1f5f9 !important;
+    }
+    body.theme-light .bg-zinc-800 {
+      background-color: #e2e8f0 !important;
+      color: #1e293b !important;
+    }
+    body.theme-light .hover\:bg-zinc-800:hover,
+    body.theme-light .hover\:bg-zinc-800\/70:hover,
+    body.theme-light .hover\:bg-zinc-700:hover {
+      background-color: #e2e8f0 !important;
+    }
+    body.theme-light .hover\:bg-zinc-900\/40:hover {
+      background-color: #f8fafc !important;
+    }
+
+    /* Banner inferior da landing page no tema claro */
+    body.theme-light #secao-orcamento {
+      background: linear-gradient(135deg, #fffbeb 0%, #ffffff 55%, #ecfdf5 100%) !important;
+      border-color: #fcd34d !important;
+    }
+
+    /* Bordas e divisores */
+    body.theme-light .border-zinc-800,
+    body.theme-light .border-zinc-800\/90,
+    body.theme-light .border-zinc-800\/80,
+    body.theme-light .border-zinc-800\/70 {
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light .border-zinc-700 {
+      border-color: #cbd5e1 !important;
+    }
+    body.theme-light .divide-zinc-800 > :not([hidden]) ~ :not([hidden]),
+    body.theme-light .divide-zinc-800\/90 > :not([hidden]) ~ :not([hidden]),
+    body.theme-light .divide-zinc-800\/80 > :not([hidden]) ~ :not([hidden]),
+    body.theme-light .divide-zinc-800\/70 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #e2e8f0 !important;
+    }
+
+    /* Tipografia e contrastes no tema claro */
+    body.theme-light .text-white { color: #0f172a !important; }
+    body.theme-light .text-zinc-100,
+    body.theme-light .text-zinc-200 { color: #1e293b !important; }
+    body.theme-light .text-zinc-300 { color: #334155 !important; }
+    body.theme-light .text-zinc-400 { color: #475569 !important; }
+    body.theme-light .text-zinc-500 { color: #64748b !important; }
+    body.theme-light .text-zinc-600 { color: #94a3b8 !important; }
+    body.theme-light .hover\:text-white:hover { color: #0f172a !important; }
+
+    /* Destaques âmbar, esmeralda e vermelho harmonizados com fundo branco */
+    body.theme-light .text-amber-400 { color: #b45309 !important; }
+    body.theme-light .text-amber-300 { color: #92400e !important; }
+    body.theme-light .bg-amber-500\/10,
+    body.theme-light .bg-amber-500\/15,
+    body.theme-light .bg-amber-500\/20,
+    body.theme-light .bg-amber-500\/5 {
+      background-color: #fef3c7 !important;
+    }
+    body.theme-light .border-amber-500\/30,
+    body.theme-light .border-amber-500\/40,
+    body.theme-light .border-amber-500\/50,
+    body.theme-light .border-amber-500\/60 {
+      border-color: #f59e0b !important;
+    }
+
+    body.theme-light .text-emerald-400 { color: #047857 !important; }
+    body.theme-light .bg-emerald-500\/10,
+    body.theme-light .bg-emerald-500\/15 {
+      background-color: #d1fae5 !important;
+    }
+    body.theme-light .border-emerald-500\/30,
+    body.theme-light .border-emerald-500\/40 {
+      border-color: #10b981 !important;
+    }
+
+    body.theme-light .text-rose-400,
+    body.theme-light .text-rose-300 { color: #be123c !important; }
+    body.theme-light .bg-rose-500\/10,
+    body.theme-light .bg-rose-500\/15,
+    body.theme-light .bg-rose-950\/30 {
+      background-color: #ffe4e6 !important;
+    }
+    body.theme-light .border-rose-500\/30,
+    body.theme-light .border-rose-900\/50,
+    body.theme-light .border-rose-800 {
+      border-color: #fda4af !important;
+    }
+
+    /* Botões sólidos mantêm texto escuro/claro de alto contraste */
+    body.theme-light .bg-amber-500,
+    body.theme-light .bg-emerald-500 {
+      color: #09090b !important;
+    }
+    body.theme-light .bg-rose-600,
+    body.theme-light .hover\:bg-rose-600:hover {
+      color: #ffffff !important;
+    }
+    body.theme-light .bg-zinc-950\/90 {
+      background-color: rgba(255, 255, 255, 0.94) !important;
+    }
+
+    /* Inputs e selects no tema claro */
+    body.theme-light input,
+    body.theme-light select,
+    body.theme-light textarea {
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light input::placeholder,
+    body.theme-light textarea::placeholder {
+      color: #94a3b8 !important;
+    }
+
     @media print {
       body { background: #fff !important; color: #000 !important; }
       .no-print { display: none !important; }
@@ -27,11 +175,11 @@
 <body class="min-h-screen flex flex-col selection:bg-amber-500 selection:text-zinc-950">
 
   <!-- ===================================================================== -->
-  <!-- 1. LANDING PAGE COMERCIAL (EXACT LAYOUT ADAPTADO PARA CONDOMÍNIOS)    -->
+  <!-- 1. LANDING PAGE COMERCIAL (CONDO.io)                                  -->
   <!-- ===================================================================== -->
   <div id="view-landing" class="hidden flex-1 flex flex-col bg-[#09090b] text-zinc-100">
     <!-- Top Navbar -->
-    <header class="max-w-6xl w-full mx-auto px-4 py-5 flex items-center justify-between gap-4">
+    <header class="max-w-6xl w-full mx-auto px-4 py-5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-500 text-zinc-950 flex items-center justify-center font-extrabold text-lg shadow-lg shadow-amber-500/20">
           🏢
@@ -45,9 +193,14 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="alternarTema()"
+          class="btn-toggle-tema inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-700 bg-[#141417] hover:bg-zinc-800 text-zinc-200 text-xs font-semibold transition"
+          title="Alternar tema Claro / Escuro">
+          <span>☀️</span> <span class="hidden sm:inline">Claro</span>
+        </button>
         <a href="#secao-orcamento"
-          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold transition">
+          class="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold transition">
           <span>💬</span> <span>Solicitar Orçamento</span>
         </a>
         <button onclick="abrirModalLogin()"
@@ -129,7 +282,6 @@
         <!-- Right Interactive Phone Mockup -->
         <div class="lg:col-span-5 flex flex-col items-center">
           <div class="w-full max-w-sm rounded-[28px] border border-zinc-800 bg-[#121215] p-4 shadow-2xl">
-            <!-- Phone Top Chrome -->
             <div class="flex items-center justify-between pb-3 mb-3 border-b border-zinc-800/80">
               <div class="flex items-center gap-1.5">
                 <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
@@ -142,7 +294,6 @@
               <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[10px] font-bold">00</span>
             </div>
 
-            <!-- Phone Condo Header -->
             <div class="flex items-center justify-between bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 mb-4">
               <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-amber-500 text-zinc-950 font-extrabold text-xs flex items-center justify-center">VV</div>
@@ -154,10 +305,8 @@
               <span id="phone-step-badge" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300 text-[10px] font-semibold">Passo 2/4</span>
             </div>
 
-            <!-- Dynamic Phone Content -->
             <div id="phone-demo-body" class="space-y-3 min-h-[210px]"></div>
 
-            <!-- Phone Progress Bar -->
             <div class="grid grid-cols-4 gap-1.5 pt-4 mt-4 border-t border-zinc-800/80">
               <div id="phone-bar-1" class="h-1 rounded-full bg-zinc-800"></div>
               <div id="phone-bar-2" class="h-1 rounded-full bg-amber-500"></div>
@@ -247,7 +396,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 2. CONSOLE MASTER • SUPER ADMIN (EXACT LAYOUT DA TELA GERENCIAMENTO)   -->
+  <!-- 2. CONSOLE MASTER • SUPER ADMIN                                       -->
   <!-- ===================================================================== -->
   <div id="view-console-master" class="hidden flex-1 bg-[#09090b] text-zinc-100 p-4 sm:p-6">
     <div class="max-w-7xl mx-auto space-y-6">
@@ -270,7 +419,12 @@
           </span>
         </div>
 
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="alternarTema()"
+            class="btn-toggle-tema inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#18181c] hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-semibold transition"
+            title="Alternar tema Claro / Escuro">
+            <span>☀️</span> <span>Claro</span>
+          </button>
           <button onclick="abrirModalNovoCondominio()"
             class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition shadow-lg shadow-amber-500/20">
             <span>+</span> <span>Novo Condomínio</span>
@@ -284,7 +438,7 @@
 
       <!-- Condomínios Credenciados Table Card -->
       <section class="bg-[#121215] border border-zinc-800/90 rounded-2xl overflow-hidden">
-        <div class="px-6 py-4 border-b border-zinc-800/90 flex items-center justify-between">
+        <div class="px-6 py-4 border-b border-zinc-800/90 flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
             CONDOMÍNIOS CREDENCIADOS (<span id="master-total-condos">0</span>)
           </h2>
@@ -311,11 +465,11 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 3. PAINEL DE GERENCIAMENTO DO CONDOMÍNIO (CONFIGURAÇÕES COMPLETAS)    -->
+  <!-- 3. PAINEL DE GERENCIAMENTO DO CONDOMÍNIO                              -->
   <!-- ===================================================================== -->
   <div id="view-painel-condo" class="hidden flex-1 flex flex-col lg:flex-row bg-[#09090b] text-zinc-100">
 
-    <!-- Sidebar Escura do Condomínio -->
+    <!-- Sidebar -->
     <aside class="w-full lg:w-64 bg-[#121215] border-b lg:border-b-0 lg:border-r border-zinc-800/90 flex flex-col justify-between shrink-0 no-print">
       <div>
         <div class="p-4 border-b border-zinc-800/90 space-y-3">
@@ -377,7 +531,7 @@
       </div>
     </aside>
 
-    <!-- Área Principal de Configuração do Condomínio -->
+    <!-- Área Principal -->
     <div class="flex-1 flex flex-col min-w-0">
       <header class="bg-[#121215] border-b border-zinc-800/90 px-6 py-4 flex flex-wrap items-center justify-between gap-3 no-print">
         <div>
@@ -385,6 +539,11 @@
           <p id="painel-page-subtitle" class="text-xs text-zinc-400">—</p>
         </div>
         <div class="flex items-center gap-2">
+          <button type="button" onclick="alternarTema()"
+            class="btn-toggle-tema inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-700 bg-[#18181c] hover:bg-zinc-800 text-zinc-200 text-xs font-semibold transition"
+            title="Alternar tema Claro / Escuro">
+            <span>☀️</span> <span>Claro</span>
+          </button>
           <button onclick="abrirLinkCondomino()"
             class="px-3.5 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-xs font-bold transition">
             ↗ Abrir Portal do Morador
@@ -633,7 +792,7 @@
             <div class="bg-[#121215] rounded-2xl border border-zinc-800 p-6 text-center">
               <span class="inline-block px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 text-xs font-bold mb-2" id="qr-badge-condo">CONDOMÍNIO</span>
               <h4 class="font-bold text-white text-sm">QR Code Exclusivo dos Moradores</h4>
-              <div class="inline-block p-3 bg-white rounded-xl my-3">
+              <div class="inline-block p-3 bg-white rounded-xl my-3 border border-zinc-200">
                 <img id="img-qrcode-portaria" src="" alt="QR Code" class="w-40 h-40 mx-auto" />
               </div>
               <p id="url-placa-portaria" class="text-xs font-mono text-amber-400 bg-[#18181c] border border-zinc-800 py-2 px-3 rounded-lg mb-3 break-all"></p>
@@ -685,18 +844,28 @@
   <!-- ===================================================================== -->
   <div id="view-morador" class="hidden flex-1 flex flex-col bg-[#09090b] text-zinc-100">
     <header class="bg-[#121215] border-b border-zinc-800">
-      <div class="h-1 w-full bg-brand"></div>
-      <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-3.5">
-          <div id="morador-logo-box" class="w-12 h-12 rounded-xl bg-brand text-zinc-950 flex items-center justify-center font-extrabold text-base overflow-hidden shrink-0"></div>
-          <div>
-            <h1 id="morador-titulo-condo" class="text-lg sm:text-xl font-extrabold text-white">—</h1>
-            <p id="morador-subtitulo-condo" class="text-xs text-zinc-400 mt-0.5">—</p>
+      <div class="h-1.5 w-full bg-brand"></div>
+      <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div id="morador-logo-box" class="w-12 h-12 rounded-xl bg-brand text-zinc-950 flex items-center justify-center font-extrabold text-base overflow-hidden shrink-0 shadow-xs"></div>
+          <div class="min-w-0">
+            <h1 id="morador-titulo-condo" class="text-lg sm:text-xl font-extrabold text-white truncate">—</h1>
+            <p id="morador-subtitulo-condo" class="text-xs text-zinc-400 mt-0.5 truncate">—</p>
           </div>
         </div>
-        <div class="text-right hidden sm:block text-xs text-zinc-400">
-          <p id="morador-contato-header" class="font-semibold text-zinc-200">—</p>
-          <p id="morador-cnpj-header" class="text-[11px] text-zinc-500">—</p>
+
+        <div class="flex items-center gap-3">
+          <div class="text-right hidden md:block text-xs text-zinc-400">
+            <p id="morador-contato-header" class="font-semibold text-zinc-200">—</p>
+            <p id="morador-cnpj-header" class="text-[11px] text-zinc-500">—</p>
+          </div>
+
+          <!-- Botão Claro / Escuro no Link do Condomínio -->
+          <button type="button" onclick="alternarTema()"
+            class="btn-toggle-tema inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-zinc-700 bg-[#18181c] hover:bg-zinc-800 text-zinc-200 text-xs font-bold transition shadow-xs"
+            title="Alternar entre modo Claro e Escuro">
+            <span>☀️</span> <span>Claro</span>
+          </button>
         </div>
       </div>
     </header>
@@ -710,7 +879,7 @@
       <!-- Etapa 1: Identificação da Unidade -->
       <div id="card-login-morador" class="max-w-md mx-auto bg-[#121215] rounded-2xl border border-zinc-800 p-6">
         <div class="text-center mb-5">
-          <span class="inline-block px-3 py-1 rounded-full bg-brand-soft text-brand text-xs font-bold mb-2">
+          <span class="inline-block px-3 py-1 rounded-full bg-brand-soft text-brand border border-brand-soft text-xs font-bold mb-2">
             Portal do Morador • Acesso Verificado
           </span>
           <h2 class="text-lg font-extrabold text-white">Identifique sua Unidade</h2>
@@ -767,7 +936,7 @@
                 class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2.5 text-center text-base font-mono font-bold tracking-[0.35em] text-white outline-none" />
             </div>
             <button type="button" onclick="validarCodigoEEntrar()"
-              class="w-full bg-brand hover:opacity-95 text-zinc-950 font-extrabold py-3 rounded-xl text-sm transition">
+              class="w-full bg-brand hover:opacity-95 font-extrabold py-3 rounded-xl text-sm transition shadow-sm">
               Validar e Acessar Reservas
             </button>
           </div>
@@ -843,7 +1012,7 @@
                 </label>
 
                 <button onclick="confirmarReserva()"
-                  class="w-full bg-brand hover:opacity-95 text-zinc-950 font-extrabold py-2.5 rounded-xl text-sm transition">
+                  class="w-full bg-brand hover:opacity-95 font-extrabold py-2.5 rounded-xl text-sm transition shadow-sm">
                   Confirmar Reserva
                 </button>
               </div>
@@ -860,7 +1029,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL GLOBAL DARK (LOGIN, NOVO CONDOMÍNIO, EDITAR, CONVIDADOS)        -->
+  <!-- MODAL GLOBAL (LOGIN, NOVO CONDOMÍNIO, EDITAR, CONVIDADOS)             -->
   <!-- ===================================================================== -->
   <div id="modal-overlay" class="fixed inset-0 bg-black/75 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
     <div class="bg-[#121215] border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden text-zinc-100">
@@ -877,10 +1046,12 @@
 
   <script>
     const SESSION_KEY = 'condo_io_session_v5';
+    const THEME_KEY = 'condo_io_theme_v1';
     const URL_BASE_OFICIAL = 'https://gestao-condominios-app.vercel.app';
     const TODOS_MODULOS = ['Espaços', 'Portaria', 'Financeiro', 'Unidades', 'Convidados'];
 
     const state = {
+      tema: 'dark',
       user: null,
       slugMorador: null,
       condominios: [],
@@ -899,6 +1070,36 @@
       anoCalendario: new Date().getFullYear(),
       dataSelecionada: null
     };
+
+    // ==================== TEMA CLARO / ESCURO ====================
+    function aplicarTemaVisual(tema) {
+      state.tema = tema === 'light' ? 'light' : 'dark';
+      document.body.classList.toggle('theme-light', state.tema === 'light');
+      localStorage.setItem(THEME_KEY, state.tema);
+
+      document.querySelectorAll('.btn-toggle-tema').forEach(btn => {
+        btn.innerHTML = state.tema === 'light'
+          ? '<span>🌙</span> <span>Escuro</span>'
+          : '<span>☀️</span> <span>Claro</span>';
+      });
+
+      const condo = getCondoAtivo();
+      if (condo) aplicarTemaCondominio(condo);
+    }
+
+    function alternarTema() {
+      aplicarTemaVisual(state.tema === 'light' ? 'dark' : 'light');
+    }
+
+    function corContraste(hex) {
+      if (!hex || !hex.startsWith('#')) return '#09090b';
+      const c = hex.replace('#', '');
+      const r = parseInt(c.substring(0, 2), 16);
+      const g = parseInt(c.substring(2, 4), 16);
+      const b = parseInt(c.substring(4, 6), 16);
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return lum > 0.58 ? '#09090b' : '#ffffff';
+    }
 
     function mostrarToast(msg) {
       const t = document.getElementById('toast');
@@ -984,8 +1185,12 @@
 
     function aplicarTemaCondominio(condo) {
       const cor = (condo && condo.cor_primaria) ? condo.cor_primaria : '#f59e0b';
+      const isLight = state.tema === 'light';
+      const textoCor = (isLight && cor.toLowerCase() === '#f59e0b') ? '#b45309' : cor;
       document.documentElement.style.setProperty('--brand', cor);
-      document.documentElement.style.setProperty('--brand-soft', `${cor}1f`);
+      document.documentElement.style.setProperty('--brand-text', textoCor);
+      document.documentElement.style.setProperty('--brand-contrast', corContraste(cor));
+      document.documentElement.style.setProperty('--brand-soft', `${cor}${isLight ? '18' : '22'}`);
       document.documentElement.style.setProperty('--brand-border', `${cor}55`);
     }
 
@@ -1159,6 +1364,9 @@
 
     // ==================== INICIALIZAÇÃO & CARREGAMENTO ====================
     async function inicializar() {
+      const temaSalvo = localStorage.getItem(THEME_KEY) || 'dark';
+      aplicarTemaVisual(temaSalvo);
+
       selecionarPassoDemo(2);
       const params = new URLSearchParams(window.location.search);
       state.slugMorador = params.get('condo');
@@ -1247,7 +1455,7 @@
       return true;
     }
 
-    // ==================== CONSOLE MASTER (TELA GERENCIAMENTO) ====================
+    // ==================== CONSOLE MASTER ====================
     function renderizarConsoleMaster() {
       mostrarView('view-console-master');
       document.getElementById('master-total-condos').textContent = state.condominios.length;
@@ -1526,7 +1734,7 @@
       mostrarToast('🔒 Status do condomínio alterado.');
     }
 
-    // ==================== PAINEL DO CONDOMÍNIO (GERENCIAR PAINEL) ====================
+    // ==================== PAINEL DO CONDOMÍNIO ====================
     function renderizarPainelCondo() {
       mostrarView('view-painel-condo');
       const condo = getCondoAtivo();
@@ -2221,7 +2429,7 @@
         } else if (ocupado) {
           html += `<div class="h-11 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 font-semibold flex flex-col items-center justify-center text-xs"><span>${dia}</span><span class="text-[9px]">Ocupado</span></div>`;
         } else {
-          html += `<button onclick="selecionarDia('${iso}')" class="h-11 rounded-lg font-bold flex flex-col items-center justify-center text-xs transition border ${sel ? 'bg-brand text-zinc-950 border-brand' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'}"><span>${dia}</span><span class="text-[9px]">Livre</span></button>`;
+          html += `<button onclick="selecionarDia('${iso}')" class="h-11 rounded-lg font-bold flex flex-col items-center justify-center text-xs transition border ${sel ? 'bg-brand border-brand' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'}"><span>${dia}</span><span class="text-[9px]">Livre</span></button>`;
         }
       }
       document.getElementById('grid-calendario').innerHTML = html;

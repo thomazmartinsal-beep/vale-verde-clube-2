@@ -1,7 +1,5 @@
 import { neon } from '@neondatabase/serverless';
 
-const PG_INT_MAX = 2147483647;
-
 const ESPACOS_DEFAULT = [
   {
     id: 'salao',
@@ -36,34 +34,6 @@ const ESPACOS_DEFAULT = [
 ];
 
 const MODULOS_DEFAULT = ['Espaços', 'Portaria', 'Financeiro', 'Unidades', 'Convidados'];
-
-let sqlClient = null;
-let schemaReadyPromise = null;
-
-function getSql() {
-  if (!sqlClient) {
-    sqlClient = neon(process.env.DATABASE_URL);
-  }
-  return sqlClient;
-}
-
-function parsePgInt(value) {
-  const num = Number(value);
-  if (!Number.isInteger(num) || num <= 0 || num > PG_INT_MAX) {
-    return null;
-  }
-  return num;
-}
-
-function parsePermissoes(raw) {
-  if (Array.isArray(raw)) return raw;
-  try {
-    const parsed = JSON.parse(raw || '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
 
 function gerarUnidadesValeVerde() {
   const nomes = [
@@ -102,7 +72,7 @@ function criarSlug(texto) {
     .replace(/(^-|-$)/g, '') + '-' + Math.floor(100 + Math.random() * 900);
 }
 
-async function runSchemaSetup(sql) {
+async function ensureSchema(sql) {
   await sql`
     CREATE TABLE IF NOT EXISTS condominios (
       id SERIAL PRIMARY KEY,
@@ -118,59 +88,45 @@ async function runSchemaSetup(sql) {
     )
   `;
 
-  await Promise.all([
-    sql`
-      ALTER TABLE condominios
-        ADD COLUMN IF NOT EXISTS logo_url TEXT DEFAULT '',
-        ADD COLUMN IF NOT EXISTS cor_primaria TEXT DEFAULT '#f59e0b',
-        ADD COLUMN IF NOT EXISTS endereco TEXT DEFAULT '',
-        ADD COLUMN IF NOT EXISTS cnpj TEXT DEFAULT '',
-        ADD COLUMN IF NOT EXISTS telefone_contato TEXT DEFAULT '',
-        ADD COLUMN IF NOT EXISTS email_contato TEXT DEFAULT '',
-        ADD COLUMN IF NOT EXISTS aviso_morador TEXT DEFAULT '',
-        ADD COLUMN IF NOT EXISTS espacos_json TEXT DEFAULT '',
-        ADD COLUMN IF NOT EXISTS responsavel_nome TEXT DEFAULT '',
-        ADD COLUMN IF NOT EXISTS plano TEXT DEFAULT 'PRO',
-        ADD COLUMN IF NOT EXISTS modulos_json TEXT DEFAULT '',
-        ADD COLUMN IF NOT EXISTS ativo BOOLEAN DEFAULT TRUE
-    `,
-    sql`
-      CREATE TABLE IF NOT EXISTS perfis (
-        id SERIAL PRIMARY KEY,
-        condominio_id INTEGER REFERENCES condominios(id) ON DELETE CASCADE,
-        nome TEXT NOT NULL,
-        perfil TEXT NOT NULL,
-        email TEXT DEFAULT '',
-        whatsapp TEXT DEFAULT '',
-        ativo BOOLEAN DEFAULT TRUE,
-        senha TEXT DEFAULT '1234',
-        permissoes_json TEXT DEFAULT '[]'
-      )
-    `,
-    sql`
-      CREATE TABLE IF NOT EXISTS unidades (
-        id SERIAL PRIMARY KEY,
-        condominio_id INTEGER REFERENCES condominios(id) ON DELETE CASCADE,
-        bloco TEXT NOT NULL,
-        ap TEXT NOT NULL,
-        proprietario TEXT NOT NULL,
-        whatsapp TEXT DEFAULT '',
-        email TEXT DEFAULT '',
-        adimplente BOOLEAN DEFAULT TRUE,
-        UNIQUE(condominio_id, bloco, ap)
-      )
-    `,
-    sql`
-      CREATE TABLE IF NOT EXISTS bloqueios (
-        id SERIAL PRIMARY KEY,
-        condominio_id INTEGER REFERENCES condominios(id) ON DELETE CASCADE,
-        espaco_id TEXT NOT NULL,
-        data_evento TEXT NOT NULL,
-        motivo TEXT DEFAULT 'Manutenção / Uso Interno',
-        criado_em TIMESTAMP DEFAULT NOW()
-      )
-    `
-  ]);
+  await sql`ALTER TABLE condominios ADD COLUMN IF NOT EXISTS logo_url TEXT DEFAULT ''`;
+  await sql`ALTER TABLE condominios ADD COLUMN IF NOT EXISTS cor_primaria TEXT DEFAULT '#f59e0b'`;
+  await sql`ALTER TABLE condominios ADD COLUMN IF NOT EXISTS endereco TEXT DEFAULT ''`;
+  await sql`ALTER TABLE condominios ADD COLUMN IF NOT EXISTS cnpj TEXT DEFAULT ''`;
+  await sql`ALTER TABLE condominios ADD COLUMN IF NOT EXISTS telefone_contato TEXT DEFAULT ''`;
+  await sql`ALTER TABLE condominios ADD COLUMN IF NOT EXISTS email_contato TEXT DEFAULT ''`;
+  await sql`ALTER TABLE condominios ADD COLUMN IF NOT EXISTS aviso_morador TEXT DEFAULT ''`;
+  await sql`ALTER TABLE condominios ADD COLUMN IF NOT EXISTS espacos_json TEXT DEFAULT ''`;
+  await sql`ALTER TABLE condominios ADD COLUMN IF NOT EXISTS responsavel_nome TEXT DEFAULT ''`;
+  await sql`ALTER TABLE condominios ADD COLUMN IF NOT EXISTS plano TEXT DEFAULT 'PRO'`;
+  await sql`ALTER TABLE condominios ADD COLUMN IF NOT EXISTS modulos_json TEXT DEFAULT ''`;
+  await sql`ALTER TABLE condominios ADD COLUMN IF NOT EXISTS ativo BOOLEAN DEFAULT TRUE`;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS perfis (
+      id SERIAL PRIMARY KEY,
+      condominio_id INTEGER REFERENCES condominios(id) ON DELETE CASCADE,
+      nome TEXT NOT NULL,
+      perfil TEXT NOT NULL,
+      email TEXT DEFAULT '',
+      whatsapp TEXT DEFAULT '',
+      ativo BOOLEAN DEFAULT TRUE
+    )
+  `;
+  await sql`ALTER TABLE perfis ADD COLUMN IF NOT EXISTS senha TEXT DEFAULT '1234'`;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS unidades (
+      id SERIAL PRIMARY KEY,
+      condominio_id INTEGER REFERENCES condominios(id) ON DELETE CASCADE,
+      bloco TEXT NOT NULL,
+      ap TEXT NOT NULL,
+      proprietario TEXT NOT NULL,
+      whatsapp TEXT DEFAULT '',
+      email TEXT DEFAULT '',
+      adimplente BOOLEAN DEFAULT TRUE,
+      UNIQUE(condominio_id, bloco, ap)
+    )
+  `;
 
   await sql`
     CREATE TABLE IF NOT EXISTS reservas (
@@ -185,22 +141,21 @@ async function runSchemaSetup(sql) {
       chaves_entregues BOOLEAN DEFAULT FALSE,
       observacao_financeira TEXT DEFAULT '',
       observacao_portaria TEXT DEFAULT '',
-      convidados_json TEXT DEFAULT '[]',
       criado_em TIMESTAMP DEFAULT NOW()
     )
   `;
+  await sql`ALTER TABLE reservas ADD COLUMN IF NOT EXISTS convidados_json TEXT DEFAULT '[]'`;
 
-  await Promise.all([
-    sql`
-      ALTER TABLE perfis
-        ADD COLUMN IF NOT EXISTS senha TEXT DEFAULT '1234',
-        ADD COLUMN IF NOT EXISTS permissoes_json TEXT DEFAULT '[]'
-    `,
-    sql`
-      ALTER TABLE reservas
-        ADD COLUMN IF NOT EXISTS convidados_json TEXT DEFAULT '[]'
-    `
-  ]);
+  await sql`
+    CREATE TABLE IF NOT EXISTS bloqueios (
+      id SERIAL PRIMARY KEY,
+      condominio_id INTEGER REFERENCES condominios(id) ON DELETE CASCADE,
+      espaco_id TEXT NOT NULL,
+      data_evento TEXT NOT NULL,
+      motivo TEXT DEFAULT 'Manutenção / Uso Interno',
+      criado_em TIMESTAMP DEFAULT NOW()
+    )
+  `;
 
   const existentes = await sql`SELECT id FROM condominios LIMIT 1`;
   if (existentes.length === 0) {
@@ -229,55 +184,32 @@ async function runSchemaSetup(sql) {
       RETURNING id
     `;
 
-    const unidadesSeed = gerarUnidadesValeVerde();
+    await sql`
+      INSERT INTO perfis (condominio_id, nome, perfil, email, whatsapp, senha)
+      VALUES
+        (NULL, 'Admin Geral', 'master', 'admin@sistema.com', '(82) 99936-2164', '1234'),
+        (${condo.id}, 'Síndico Vale Verde', 'gestao', 'sindico@valeverde2.com', '(82) 99999-0001', '1234'),
+        (${condo.id}, 'Portaria Principal', 'portaria', 'portaria@valeverde2.com', '(82) 99999-0002', '0000')
+    `;
 
-    await Promise.all([
-      sql`
-        INSERT INTO perfis (condominio_id, nome, perfil, email, whatsapp, senha, permissoes_json)
-        VALUES
-          (NULL, 'Admin Geral', 'master', 'admin@sistema.com', '(82) 99936-2164', '1234', '[]'),
-          (${condo.id}, 'Síndico Vale Verde', 'gestao', 'sindico@valeverde2.com', '(82) 99999-0001', '1234', '[]'),
-          (${condo.id}, 'Portaria Principal', 'portaria', 'portaria@valeverde2.com', '(82) 99999-0002', '0000', '[]')
-      `,
-      sql`
-        INSERT INTO unidades (condominio_id, bloco, ap, proprietario, whatsapp, email, adimplente)
-        SELECT
-          ${condo.id},
-          x.bloco,
-          x.ap,
-          x.proprietario,
-          COALESCE(x.whatsapp, ''),
-          COALESCE(x.email, ''),
-          COALESCE(x.adimplente, TRUE)
-        FROM jsonb_to_recordset(${JSON.stringify(unidadesSeed)}::jsonb) AS x(
-          bloco TEXT,
-          ap TEXT,
-          proprietario TEXT,
-          whatsapp TEXT,
-          email TEXT,
-          adimplente BOOLEAN
-        )
-      `
-    ]);
+    const unidadesSeed = gerarUnidadesValeVerde();
+    const values = unidadesSeed.map(u =>
+      `(${condo.id}, '${u.bloco.replace(/'/g, "''")}', '${u.ap}', '${u.proprietario.replace(/'/g, "''")}', '${u.whatsapp}', '${u.email}', ${u.adimplente})`
+    ).join(',');
+
+    await sql.unsafe(`
+      INSERT INTO unidades (condominio_id, bloco, ap, proprietario, whatsapp, email, adimplente)
+      VALUES ${values}
+    `);
   } else {
     const masters = await sql`SELECT id FROM perfis WHERE perfil = 'master' LIMIT 1`;
     if (masters.length === 0) {
       await sql`
-        INSERT INTO perfis (condominio_id, nome, perfil, email, whatsapp, senha, permissoes_json)
-        VALUES (NULL, 'Admin Geral', 'master', 'admin@sistema.com', '', '1234', '[]')
+        INSERT INTO perfis (condominio_id, nome, perfil, email, whatsapp, senha)
+        VALUES (NULL, 'Admin Geral', 'master', 'admin@sistema.com', '', '1234')
       `;
     }
   }
-}
-
-async function ensureSchemaOnce(sql) {
-  if (!schemaReadyPromise) {
-    schemaReadyPromise = runSchemaSetup(sql).catch(err => {
-      schemaReadyPromise = null;
-      throw err;
-    });
-  }
-  return schemaReadyPromise;
 }
 
 export default async function handler(req, res) {
@@ -287,10 +219,10 @@ export default async function handler(req, res) {
     });
   }
 
-  const sql = getSql();
+  const sql = neon(process.env.DATABASE_URL);
 
   try {
-    await ensureSchemaOnce(sql);
+    await ensureSchema(sql);
 
     if (req.method === 'GET') {
       const { slug, condominioId, master } = req.query || {};
@@ -313,9 +245,7 @@ export default async function handler(req, res) {
       }
 
       if (condominioId) {
-        const cid = parsePgInt(condominioId);
-        if (!cid) return res.status(400).json({ error: 'ID de condomínio inválido.' });
-
+        const cid = Number(condominioId);
         const [condominios, perfis, unidades, reservas, bloqueios] = await Promise.all([
           sql`SELECT * FROM condominios WHERE id = ${cid}`,
           sql`SELECT * FROM perfis WHERE condominio_id = ${cid} ORDER BY id ASC`,
@@ -341,7 +271,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { action, payload = {} } = req.body || {};
+      const { action, payload } = req.body || {};
 
       if (action === 'login') {
         const email = (payload.email || '').trim().toLowerCase();
@@ -368,8 +298,7 @@ export default async function handler(req, res) {
             email: user.email,
             role: user.perfil,
             condominioId: user.condominio_id,
-            condominioNome: user.condominio_nome || 'Console Master',
-            permissoes: parsePermissoes(user.permissoes_json)
+            condominioNome: user.condominio_nome || 'Console Master'
           }
         });
       }
@@ -408,21 +337,19 @@ export default async function handler(req, res) {
           RETURNING *
         `;
 
-        const tarefas = [];
-
+        // Se informou e-mail e senha do síndico ao criar, já cria o login da gestão automaticamente
         if (payload.emailContato && payload.senhaSindico) {
-          tarefas.push(sql`
-            INSERT INTO perfis (condominio_id, nome, perfil, email, whatsapp, senha, permissoes_json)
+          await sql`
+            INSERT INTO perfis (condominio_id, nome, perfil, email, whatsapp, senha)
             VALUES (
               ${novo.id},
               ${payload.responsavelNome || 'Síndico ' + payload.nome},
               'gestao',
               ${payload.emailContato},
               ${payload.telefoneContato || ''},
-              ${payload.senhaSindico},
-              '[]'
+              ${payload.senhaSindico}
             )
-          `);
+          `;
         }
 
         const qtdBlocos = Number(payload.qtdBlocos || 0);
@@ -430,43 +357,26 @@ export default async function handler(req, res) {
         const apsPorAndar = Number(payload.apsPorAndar || 0);
 
         if (qtdBlocos > 0 && qtdAndares > 0 && apsPorAndar > 0) {
-          const unidadesNovas = [];
+          const rows = [];
           for (let b = 1; b <= qtdBlocos; b++) {
             for (let a = 1; a <= qtdAndares; a++) {
               for (let f = 1; f <= apsPorAndar; f++) {
                 const ap = `${a}0${f}`;
-                unidadesNovas.push({
-                  bloco: `Bloco ${b}`,
-                  ap,
-                  proprietario: `Proprietário B${b}-${ap}`
-                });
+                rows.push(`(${novo.id}, 'Bloco ${b}', '${ap}', 'Proprietário B${b}-${ap}', '', '', true)`);
               }
             }
           }
-          if (unidadesNovas.length > 0) {
-            tarefas.push(sql`
+          if (rows.length > 0) {
+            await sql.unsafe(`
               INSERT INTO unidades (condominio_id, bloco, ap, proprietario, whatsapp, email, adimplente)
-              SELECT ${novo.id}, x.bloco, x.ap, x.proprietario, '', '', TRUE
-              FROM jsonb_to_recordset(${JSON.stringify(unidadesNovas)}::jsonb) AS x(
-                bloco TEXT,
-                ap TEXT,
-                proprietario TEXT
-              )
+              VALUES ${rows.join(',')}
             `);
           }
         }
-
-        if (tarefas.length > 0) {
-          await Promise.all(tarefas);
-        }
-
-        return res.status(200).json({ ok: true, id: novo.id, condominio: novo });
+        return res.status(200).json({ ok: true, condominio: novo });
       }
 
       if (action === 'editar_condominio_master') {
-        const id = parsePgInt(payload.id);
-        if (!id) return res.status(400).json({ error: 'ID de condomínio inválido.' });
-
         const modulos = Array.isArray(payload.modulos) && payload.modulos.length ? payload.modulos : MODULOS_DEFAULT;
         await sql`
           UPDATE condominios
@@ -478,23 +388,17 @@ export default async function handler(req, res) {
               plano = ${payload.plano || 'PRO'},
               modulos_json = ${JSON.stringify(modulos)},
               logo_url = ${payload.logoUrl || ''}
-          WHERE id = ${id}
+          WHERE id = ${Number(payload.id)}
         `;
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'alternar_status_condominio') {
-        const id = parsePgInt(payload.id);
-        if (!id) return res.status(400).json({ error: 'ID de condomínio inválido.' });
-
-        await sql`UPDATE condominios SET ativo = NOT COALESCE(ativo, TRUE) WHERE id = ${id}`;
+        await sql`UPDATE condominios SET ativo = NOT COALESCE(ativo, TRUE) WHERE id = ${Number(payload.id)}`;
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'salvar_identidade') {
-        const cid = parsePgInt(payload.condominioId);
-        if (!cid) return res.status(400).json({ error: 'ID de condomínio inválido.' });
-
         await sql`
           UPDATE condominios
           SET nome = ${payload.nome},
@@ -508,182 +412,62 @@ export default async function handler(req, res) {
               logo_url = ${payload.logoUrl || ''},
               cor_primaria = ${payload.corPrimaria || '#f59e0b'},
               atualizado_por = ${payload.atualizadoPor || 'Gestão'}
-          WHERE id = ${cid}
+          WHERE id = ${Number(payload.condominioId)}
         `;
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'salvar_espacos') {
-        const cid = parsePgInt(payload.condominioId);
-        if (!cid) return res.status(400).json({ error: 'ID de condomínio inválido.' });
-
         await sql`
           UPDATE condominios
           SET espacos_json = ${JSON.stringify(payload.espacos)},
               atualizado_por = ${payload.atualizadoPor || 'Gestão'}
-          WHERE id = ${cid}
+          WHERE id = ${Number(payload.condominioId)}
         `;
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'criar_bloqueio') {
-        const cid = parsePgInt(payload.condominioId);
-        if (!cid) return res.status(400).json({ error: 'ID de condomínio inválido.' });
-
-        const [novo] = await sql`
+        await sql`
           INSERT INTO bloqueios (condominio_id, espaco_id, data_evento, motivo)
-          VALUES (${cid}, ${payload.espacoId}, ${payload.dataEvento}, ${payload.motivo || 'Manutenção'})
-          RETURNING *
+          VALUES (${Number(payload.condominioId)}, ${payload.espacoId}, ${payload.dataEvento}, ${payload.motivo || 'Manutenção'})
         `;
-        return res.status(200).json({ ok: true, id: novo.id, bloqueio: novo });
+        return res.status(200).json({ ok: true });
       }
 
       if (action === 'excluir_bloqueio') {
-        const id = parsePgInt(payload.id);
-        if (id) {
-          await sql`DELETE FROM bloqueios WHERE id = ${id}`;
-          return res.status(200).json({ ok: true });
-        }
-        const cid = parsePgInt(payload.condominioId);
-        if (cid && payload.espacoId && payload.dataEvento) {
-          await sql`
-            DELETE FROM bloqueios
-            WHERE condominio_id = ${cid}
-              AND espaco_id = ${payload.espacoId}
-              AND data_evento = ${payload.dataEvento}
-          `;
-          return res.status(200).json({ ok: true });
-        }
-        return res.status(400).json({ error: 'ID do bloqueio ainda não sincronizado. Atualize a tela e tente novamente.' });
+        await sql`DELETE FROM bloqueios WHERE id = ${Number(payload.id)}`;
+        return res.status(200).json({ ok: true });
       }
 
       if (action === 'excluir_condominio') {
-        const id = parsePgInt(payload.id);
-        if (!id) return res.status(400).json({ error: 'ID de condomínio inválido.' });
-
-        await sql`DELETE FROM condominios WHERE id = ${id}`;
+        await sql`DELETE FROM condominios WHERE id = ${Number(payload.id)}`;
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'criar_perfil') {
-        const cid = payload.condominioId ? parsePgInt(payload.condominioId) : null;
-        const permissoes = parsePermissoes(payload.permissoes);
-
-        const [novo] = await sql`
-          INSERT INTO perfis (condominio_id, nome, perfil, email, whatsapp, senha, permissoes_json)
-          VALUES (
-            ${cid},
-            ${payload.nome},
-            ${payload.perfil},
-            ${payload.email},
-            ${payload.whatsapp || ''},
-            ${payload.senha || '1234'},
-            ${JSON.stringify(permissoes)}
-          )
-          RETURNING *
+        const cid = payload.condominioId ? Number(payload.condominioId) : null;
+        await sql`
+          INSERT INTO perfis (condominio_id, nome, perfil, email, whatsapp, senha)
+          VALUES (${cid}, ${payload.nome}, ${payload.perfil}, ${payload.email}, ${payload.whatsapp || ''}, ${payload.senha || '1234'})
         `;
-        return res.status(200).json({ ok: true, id: novo.id, perfil: novo });
-      }
-
-      if (action === 'editar_perfil') {
-        const id = parsePgInt(payload.id);
-        if (!id) return res.status(400).json({ error: 'ID do perfil inválido.' });
-
-        const permissoes = parsePermissoes(payload.permissoes);
-        if (payload.senha) {
-          await sql`
-            UPDATE perfis
-            SET nome = ${payload.nome},
-                perfil = ${payload.perfil},
-                email = ${payload.email},
-                whatsapp = ${payload.whatsapp || ''},
-                senha = ${payload.senha},
-                permissoes_json = ${JSON.stringify(permissoes)}
-            WHERE id = ${id}
-          `;
-        } else {
-          await sql`
-            UPDATE perfis
-            SET nome = ${payload.nome},
-                perfil = ${payload.perfil},
-                email = ${payload.email},
-                whatsapp = ${payload.whatsapp || ''},
-                permissoes_json = ${JSON.stringify(permissoes)}
-            WHERE id = ${id}
-          `;
-        }
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'alternar_perfil') {
-        const id = parsePgInt(payload.id);
-        if (!id) return res.status(400).json({ error: 'ID do perfil ainda não sincronizado. Atualize a tela e tente novamente.' });
-
-        await sql`UPDATE perfis SET ativo = NOT ativo WHERE id = ${id}`;
+        await sql`UPDATE perfis SET ativo = NOT ativo WHERE id = ${Number(payload.id)}`;
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'excluir_perfil') {
-        const id = parsePgInt(payload.id);
-        if (!id) return res.status(400).json({ error: 'ID do perfil ainda não sincronizado. Atualize a tela e tente novamente.' });
-
-        await sql`DELETE FROM perfis WHERE id = ${id}`;
+        await sql`DELETE FROM perfis WHERE id = ${Number(payload.id)}`;
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'upsert_unidade') {
-        const cid = parsePgInt(payload.condominioId);
-        if (!cid) return res.status(400).json({ error: 'ID de condomínio inválido.' });
-
-        const [unidade] = await sql`
-          INSERT INTO unidades (condominio_id, bloco, ap, proprietario, whatsapp, email, adimplente)
-          VALUES (${cid}, ${payload.bloco}, ${payload.ap}, ${payload.proprietario}, ${payload.whatsapp || ''}, ${payload.email || ''}, true)
-          ON CONFLICT (condominio_id, bloco, ap)
-          DO UPDATE SET
-            proprietario = EXCLUDED.proprietario,
-            whatsapp = EXCLUDED.whatsapp,
-            email = EXCLUDED.email
-          RETURNING *
-        `;
-        return res.status(200).json({ ok: true, id: unidade.id, unidade });
-      }
-
-      if (action === 'importar_unidades') {
-        const cid = parsePgInt(payload.condominioId);
-        if (!cid) return res.status(400).json({ error: 'ID de condomínio inválido.' });
-
-        const lista = Array.isArray(payload.lista) ? payload.lista : [];
-        if (lista.length === 0) return res.status(200).json({ ok: true });
-
-        const dedupMap = new Map();
-        for (const u of lista) {
-          dedupMap.set(`${u.bloco}::${u.ap}`, {
-            bloco: u.bloco,
-            ap: u.ap,
-            proprietario: u.proprietario,
-            whatsapp: u.whatsapp || '',
-            email: u.email || ''
-          });
-        }
-        const listaLimpa = Array.from(dedupMap.values());
-
         await sql`
           INSERT INTO unidades (condominio_id, bloco, ap, proprietario, whatsapp, email, adimplente)
-          SELECT
-            ${cid},
-            x.bloco,
-            x.ap,
-            x.proprietario,
-            COALESCE(x.whatsapp, ''),
-            COALESCE(x.email, ''),
-            TRUE
-          FROM jsonb_to_recordset(${JSON.stringify(listaLimpa)}::jsonb) AS x(
-            bloco TEXT,
-            ap TEXT,
-            proprietario TEXT,
-            whatsapp TEXT,
-            email TEXT
-          )
+          VALUES (${Number(payload.condominioId)}, ${payload.bloco}, ${payload.ap}, ${payload.proprietario}, ${payload.whatsapp || ''}, ${payload.email || ''}, true)
           ON CONFLICT (condominio_id, bloco, ap)
           DO UPDATE SET
             proprietario = EXCLUDED.proprietario,
@@ -693,139 +477,108 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
-      if (action === 'excluir_bloco') {
-        const cid = parsePgInt(payload.condominioId);
-        if (!cid) return res.status(400).json({ error: 'ID de condomínio inválido.' });
+      if (action === 'importar_unidades') {
+        for (const u of payload.lista) {
+          await sql`
+            INSERT INTO unidades (condominio_id, bloco, ap, proprietario, whatsapp, email, adimplente)
+            VALUES (${Number(payload.condominioId)}, ${u.bloco}, ${u.ap}, ${u.proprietario}, ${u.whatsapp || ''}, ${u.email || ''}, true)
+            ON CONFLICT (condominio_id, bloco, ap)
+            DO UPDATE SET
+              proprietario = EXCLUDED.proprietario,
+              whatsapp = EXCLUDED.whatsapp,
+              email = EXCLUDED.email
+          `;
+        }
+        return res.status(200).json({ ok: true });
+      }
 
+      if (action === 'excluir_bloco') {
         await sql`
           DELETE FROM unidades
-          WHERE condominio_id = ${cid} AND bloco = ${payload.bloco}
+          WHERE condominio_id = ${Number(payload.condominioId)} AND bloco = ${payload.bloco}
         `;
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'excluir_unidade') {
-        const id = parsePgInt(payload.id);
-        if (!id) return res.status(400).json({ error: 'ID da unidade inválido.' });
-
-        await sql`DELETE FROM unidades WHERE id = ${id}`;
+        await sql`DELETE FROM unidades WHERE id = ${Number(payload.id)}`;
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'alternar_adimplencia') {
-        const id = parsePgInt(payload.id);
-        if (!id) return res.status(400).json({ error: 'ID da unidade inválido.' });
-
-        await sql`UPDATE unidades SET adimplente = NOT adimplente WHERE id = ${id}`;
+        await sql`UPDATE unidades SET adimplente = NOT adimplente WHERE id = ${Number(payload.id)}`;
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'criar_reserva') {
-        const cid = parsePgInt(payload.condominioId);
-        const uid = parsePgInt(payload.unidadeId);
-        if (!cid || !uid) {
-          return res.status(400).json({ error: 'Condomínio ou unidade inválidos.' });
-        }
-
-        const [conflito, bloqueado] = await Promise.all([
-          sql`
-            SELECT id FROM reservas
-            WHERE condominio_id = ${cid}
-              AND espaco_id = ${payload.espacoId}
-              AND data_evento = ${payload.dataEvento}
-              AND status = 'confirmada'
-            LIMIT 1
-          `,
-          sql`
-            SELECT id FROM bloqueios
-            WHERE condominio_id = ${cid}
-              AND espaco_id = ${payload.espacoId}
-              AND data_evento = ${payload.dataEvento}
-            LIMIT 1
-          `
-        ]);
-
+        const conflito = await sql`
+          SELECT id FROM reservas
+          WHERE condominio_id = ${Number(payload.condominioId)}
+            AND espaco_id = ${payload.espacoId}
+            AND data_evento = ${payload.dataEvento}
+            AND status = 'confirmada'
+          LIMIT 1
+        `;
+        const bloqueado = await sql`
+          SELECT id FROM bloqueios
+          WHERE condominio_id = ${Number(payload.condominioId)}
+            AND espaco_id = ${payload.espacoId}
+            AND data_evento = ${payload.dataEvento}
+          LIMIT 1
+        `;
         if (conflito.length > 0 || bloqueado.length > 0) {
           return res.status(409).json({ error: 'Esta data não está mais disponível.' });
         }
 
-        const [nova] = await sql`
+        await sql`
           INSERT INTO reservas (condominio_id, espaco_id, unidade_id, data_evento, status, valor, lancado_boleto, observacao_financeira, convidados_json)
           VALUES (
-            ${cid},
+            ${Number(payload.condominioId)},
             ${payload.espacoId},
-            ${uid},
+            ${Number(payload.unidadeId)},
             ${payload.dataEvento},
             'confirmada',
-            ${Number(payload.valor || 0)},
+            ${Number(payload.valor)},
             ${Boolean(payload.lancadoBoleto)},
             ${payload.observacaoFinanceira || ''},
             '[]'
           )
-          RETURNING *
         `;
-        return res.status(200).json({ ok: true, id: nova.id, reserva: nova });
+        return res.status(200).json({ ok: true });
       }
 
       if (action === 'salvar_convidados') {
-        const id = parsePgInt(payload.id);
-        if (!id) return res.status(400).json({ error: 'ID da reserva ainda não sincronizado. Atualize a tela e tente novamente.' });
-
         await sql`
           UPDATE reservas
           SET convidados_json = ${JSON.stringify(payload.convidados || [])}
-          WHERE id = ${id}
+          WHERE id = ${Number(payload.id)}
         `;
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'cancelar_reserva') {
-        const id = parsePgInt(payload.id);
-        if (id) {
-          await sql`
-            UPDATE reservas
-            SET status = ${payload.status},
-                valor = ${Number(payload.valor || 0)},
-                lancado_boleto = ${Boolean(payload.lancadoBoleto)},
-                observacao_financeira = ${payload.observacaoFinanceira || ''}
-            WHERE id = ${id}
-          `;
-          return res.status(200).json({ ok: true });
-        }
-        const cid = parsePgInt(payload.condominioId);
-        if (cid && payload.espacoId && payload.dataEvento) {
-          await sql`
-            UPDATE reservas
-            SET status = ${payload.status},
-                valor = ${Number(payload.valor || 0)},
-                lancado_boleto = ${Boolean(payload.lancadoBoleto)},
-                observacao_financeira = ${payload.observacaoFinanceira || ''}
-            WHERE condominio_id = ${cid}
-              AND espaco_id = ${payload.espacoId}
-              AND data_evento = ${payload.dataEvento}
-          `;
-          return res.status(200).json({ ok: true });
-        }
-        return res.status(400).json({ error: 'ID da reserva ainda não sincronizado. Atualize a tela e tente novamente.' });
+        await sql`
+          UPDATE reservas
+          SET status = ${payload.status},
+              valor = ${Number(payload.valor)},
+              lancado_boleto = ${Boolean(payload.lancadoBoleto)},
+              observacao_financeira = ${payload.observacaoFinanceira}
+          WHERE id = ${Number(payload.id)}
+        `;
+        return res.status(200).json({ ok: true });
       }
 
       if (action === 'marcar_boleto') {
-        const id = parsePgInt(payload.id);
-        if (!id) return res.status(400).json({ error: 'ID da reserva ainda não sincronizado. Atualize a tela e tente novamente.' });
-
-        await sql`UPDATE reservas SET lancado_boleto = TRUE WHERE id = ${id}`;
+        await sql`UPDATE reservas SET lancado_boleto = TRUE WHERE id = ${Number(payload.id)}`;
         return res.status(200).json({ ok: true });
       }
 
       if (action === 'atualizar_portaria') {
-        const id = parsePgInt(payload.id);
-        if (!id) return res.status(400).json({ error: 'ID da reserva ainda não sincronizado. Atualize a tela e tente novamente.' });
-
         await sql`
           UPDATE reservas
           SET chaves_entregues = ${Boolean(payload.chavesEntregues)},
               observacao_portaria = ${payload.observacaoPortaria || ''}
-          WHERE id = ${id}
+          WHERE id = ${Number(payload.id)}
         `;
         return res.status(200).json({ ok: true });
       }

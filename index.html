@@ -820,19 +820,25 @@
         <section id="sec-equipe" class="saas-sec hidden bg-[#121215] rounded-2xl border border-zinc-800 p-5 space-y-5">
           <div>
             <h3 class="font-bold text-sm text-white">Usuários com Permissão neste Condomínio</h3>
-            <p class="text-xs text-zinc-400">Cada usuário entra com seu próprio e-mail e senha e acessa apenas o seu condomínio.</p>
+            <p class="text-xs text-zinc-400">Cada usuário entra com seu próprio e-mail e senha e vê apenas os itens de menu liberados para o seu perfil.</p>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-            <input type="text" id="eq-nome" placeholder="Nome completo" class="rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-sm text-white" />
-            <select id="eq-perfil" class="rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-sm text-white">
-              <option value="gestao">Gestão (Síndico / Admin)</option>
-              <option value="portaria">Portaria / Coordenação</option>
-            </select>
-            <input type="email" id="eq-email" placeholder="E-mail de login" class="rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-sm text-white" />
-            <input type="text" id="eq-senha" placeholder="Senha / PIN" class="rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-sm text-white" />
-            <button onclick="cadastrarUsuarioEquipe()" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-xl text-xs py-2">
-              + Adicionar Acesso
-            </button>
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+              <input type="text" id="eq-nome" placeholder="Nome completo" class="rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-sm text-white" />
+              <select id="eq-perfil" onchange="aplicarPermissoesPadraoPerfil()" class="rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-sm text-white">
+                <option value="gestao">Gestão (Síndico / Admin)</option>
+                <option value="portaria">Portaria / Coordenação</option>
+              </select>
+              <input type="email" id="eq-email" placeholder="E-mail de login" class="rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-sm text-white" />
+              <input type="text" id="eq-senha" placeholder="Senha / PIN" class="rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-sm text-white" />
+              <button onclick="cadastrarUsuarioEquipe()" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold rounded-xl text-xs py-2">
+                + Adicionar Acesso
+              </button>
+            </div>
+            <div class="p-3.5 rounded-xl bg-[#18181c] border border-zinc-800 space-y-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Itens de Menu Liberados para este Usuário:</p>
+              <div id="eq-permissoes-box" class="flex flex-wrap gap-2"></div>
+            </div>
           </div>
           <div id="lista-equipe-condo" class="divide-y divide-zinc-800/70 text-xs"></div>
         </section>
@@ -1057,6 +1063,15 @@
     const CACHE_PREFIX = 'condo_io_cache_v2_';
     const URL_BASE_OFICIAL = 'https://gestao-condominios-app.vercel.app';
     const TODOS_MODULOS = ['Espaços', 'Portaria', 'Financeiro', 'Unidades', 'Convidados'];
+    const MENUS_SISTEMA = [
+      { id: 'dashboard', label: '📊 Visão Geral' },
+      { id: 'portaria', label: '🔑 Portaria & Convidados' },
+      { id: 'financeiro', label: '💰 Financeiro ($)' },
+      { id: 'espacos', label: '📅 Espaços & Bloqueios' },
+      { id: 'unidades', label: '🏢 Unidades & CSV' },
+      { id: 'identidade', label: '🎨 Identidade, Logo & QR' },
+      { id: 'equipe', label: '👤 Equipe & Acessos' }
+    ];
     const FOTO_PADRAO_ESPACO = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=640&q=70';
     const ITENS_POR_PAGINA_UNIDADES = 40;
 
@@ -1455,7 +1470,8 @@
         state.user = data.user;
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(state.user));
         state.condominioAtivoId = state.user.condominioId ? Number(state.user.condominioId) : null;
-        state.menuSaasAtivo = state.user.role === 'portaria' ? 'portaria' : 'dashboard';
+        const permsLogin = Array.isArray(state.user.permissoes) ? state.user.permissoes : [];
+        state.menuSaasAtivo = permsLogin.length ? permsLogin[0] : (state.user.role === 'portaria' ? 'portaria' : 'dashboard');
         await carregarDadosIsolados();
       } catch {
         mostrarToast('❌ Erro de conexão com o servidor.');
@@ -1544,6 +1560,19 @@
         } else {
           renderizarContextoAtual();
         }
+      } catch (err) {
+        console.error('Erro ao carregar dados:', err);
+        mostrarToast('❌ Erro de conexão ao carregar os dados.');
+        if (!temCache) {
+          if (state.slugMorador) {
+            mostrarView('view-morador');
+            document.getElementById('morador-titulo-condo').textContent = 'Erro de Conexão';
+            document.getElementById('card-login-morador').innerHTML =
+              '<p class="text-xs text-center text-zinc-400">Não foi possível conectar ao servidor. Recarregue a página em instantes.</p>';
+          } else {
+            mostrarView('view-landing');
+          }
+        }
       } finally {
         setSyncStatus(false);
       }
@@ -1606,8 +1635,9 @@
           r.observacao_financeira = payload.observacaoFinanceira;
         }
       } else if (action === 'criar_reserva') {
+        const tempId = Date.now();
         state.reservas.push({
-          id: Date.now(),
+          id: tempId,
           condominio_id: Number(payload.condominioId),
           espaco_id: payload.espacoId,
           unidade_id: Number(payload.unidadeId),
@@ -1620,14 +1650,17 @@
           observacao_portaria: '',
           convidados_json: '[]'
         });
+        return tempId;
       } else if (action === 'criar_bloqueio') {
+        const tempId = Date.now();
         state.bloqueios.push({
-          id: Date.now(),
+          id: tempId,
           condominio_id: Number(payload.condominioId),
           espaco_id: payload.espacoId,
           data_evento: payload.dataEvento,
           motivo: payload.motivo
         });
+        return tempId;
       } else if (action === 'excluir_bloqueio') {
         state.bloqueios = state.bloqueios.filter(x => x.id !== Number(payload.id));
       } else if (action === 'upsert_unidade') {
@@ -1641,8 +1674,9 @@
           existente.whatsapp = payload.whatsapp;
           existente.email = payload.email;
         } else {
+          const tempId = Date.now();
           state.unidades.push({
-            id: Date.now(),
+            id: tempId,
             condominio_id: Number(payload.condominioId),
             bloco: payload.bloco,
             ap: payload.ap,
@@ -1651,6 +1685,7 @@
             email: payload.email,
             adimplente: true
           });
+          return tempId;
         }
       } else if (action === 'importar_unidades') {
         (payload.lista || []).forEach((item, idx) => {
@@ -1686,27 +1721,42 @@
         const u = state.unidades.find(x => x.id === Number(payload.id));
         if (u) u.adimplente = !u.adimplente;
       } else if (action === 'criar_perfil') {
+        const tempId = Date.now();
         state.perfis.push({
-          id: Date.now(),
+          id: tempId,
           condominio_id: Number(payload.condominioId),
           nome: payload.nome,
           perfil: payload.perfil,
           email: payload.email,
           senha: payload.senha,
+          permissoes_json: JSON.stringify(Array.isArray(payload.permissoes) ? payload.permissoes : []),
           ativo: true
         });
+        return tempId;
+      } else if (action === 'editar_perfil') {
+        const p = state.perfis.find(x => x.id === Number(payload.id));
+        if (p) {
+          p.nome = payload.nome;
+          p.perfil = payload.perfil;
+          p.email = payload.email;
+          if (payload.senha) p.senha = payload.senha;
+          p.permissoes_json = JSON.stringify(Array.isArray(payload.permissoes) ? payload.permissoes : []);
+        }
       } else if (action === 'alternar_perfil') {
         const p = state.perfis.find(x => x.id === Number(payload.id));
         if (p) p.ativo = !p.ativo;
       } else if (action === 'excluir_perfil') {
         state.perfis = state.perfis.filter(x => x.id !== Number(payload.id));
       }
+      return null;
     }
 
     async function executarAcao(action, payload) {
+      let tempId = null;
+
       // Atualiza a tela imediatamente antes da rede
       if (action !== 'criar_condominio') {
-        aplicarMutacaoLocal(action, payload);
+        tempId = aplicarMutacaoLocal(action, payload);
         salvarCacheLocal();
         if (state.menuSaasAtivo !== 'espacos' || action !== 'salvar_espacos') {
           renderizarContextoAtual();
@@ -1728,28 +1778,41 @@
           return false;
         }
 
-        // Se o backend devolver o ID real gerado (data.id), atualiza localmente sem refazer GET de 204 kB
-        if (data.id && action === 'criar_reserva') {
-          const ultima = state.reservas[state.reservas.length - 1];
-          if (ultima) ultima.id = Number(data.id);
-          salvarCacheLocal();
-        } else if (action === 'criar_condominio') {
+        // Substitui o ID temporário (Date.now) pelo ID real retornado pelo PostgreSQL
+        if (data.id) {
+          const idReal = Number(data.id);
+          if (action === 'criar_reserva') {
+            const item = state.reservas.find(r => r.id === tempId) || state.reservas[state.reservas.length - 1];
+            if (item) item.id = idReal;
+            salvarCacheLocal();
+            renderizarContextoAtual();
+          } else if (action === 'criar_bloqueio') {
+            const item = state.bloqueios.find(b => b.id === tempId) || state.bloqueios[state.bloqueios.length - 1];
+            if (item) item.id = idReal;
+            salvarCacheLocal();
+            if (state.menuSaasAtivo === 'espacos') renderizarEspacosEBloqueios(true);
+          } else if (action === 'criar_perfil') {
+            const item = state.perfis.find(p => p.id === tempId) || state.perfis[state.perfis.length - 1];
+            if (item) item.id = idReal;
+            salvarCacheLocal();
+            if (state.menuSaasAtivo === 'equipe') renderizarEquipe();
+          } else if (action === 'upsert_unidade') {
+            const item = tempId ? state.unidades.find(u => u.id === tempId) : null;
+            if (item) item.id = idReal;
+            salvarCacheLocal();
+            if (state.menuSaasAtivo === 'unidades') renderizarTabelaUnidades();
+          }
+        }
+
+        if (action === 'criar_condominio') {
           await carregarDadosIsolados(false);
+        } else if (action === 'importar_unidades') {
+          await carregarDadosIsolados(true);
         }
 
         return true;
       } catch {
         mostrarToast('❌ Falha de conexão ao gravar.');
-        await carregarDadosIsolados(true);
-        return false;
-      } finally {
-        setSyncStatus(false);
-      }
-    }
-
-        return true;
-      } catch {
-        mostrarToast('❌ Falha de conexão ao salvar.');
         await carregarDadosIsolados(true);
         return false;
       } finally {
@@ -2054,14 +2117,23 @@
       const roleLabels = { master: 'Admin Geral (Master)', gestao: 'Gestão do Condomínio', portaria: 'Portaria / Operação' };
       document.getElementById('user-logado-role').textContent = roleLabels[role] || role;
 
+      const permsCustom = (!isMaster && Array.isArray(state.user.permissoes) && state.user.permissoes.length > 0)
+        ? state.user.permissoes
+        : null;
+
       const menusPermitidos = [];
       document.querySelectorAll('.menu-btn').forEach(btn => {
-        const allowed = btn.dataset.roles.split(',').includes(role);
+        const menuId = btn.dataset.menu;
+        const allowed = isMaster
+          ? true
+          : permsCustom
+            ? permsCustom.includes(menuId)
+            : btn.dataset.roles.split(',').includes(role);
         btn.classList.toggle('hidden', !allowed);
-        if (allowed) menusPermitidos.push(btn.dataset.menu);
+        if (allowed) menusPermitidos.push(menuId);
       });
 
-      if (!menusPermitidos.includes(state.menuSaasAtivo)) {
+      if (menusPermitidos.length && !menusPermitidos.includes(state.menuSaasAtivo)) {
         state.menuSaasAtivo = menusPermitidos[0];
       }
       navegarPainelCondo(state.menuSaasAtivo);
@@ -2556,9 +2628,15 @@
     }
 
     async function excluirBloqueioData(id) {
-      await executarAcao('excluir_bloqueio', { id });
+      const bloq = state.bloqueios.find(b => b.id === Number(id));
+      const ok = await executarAcao('excluir_bloqueio', {
+        id,
+        condominioId: bloq?.condominio_id || state.condominioAtivoId,
+        espacoId: bloq?.espaco_id || null,
+        dataEvento: bloq?.data_evento || null
+      });
       renderizarEspacosEBloqueios(true);
-      mostrarToast('🔓 Bloqueio removido.');
+      if (ok) mostrarToast('🔓 Bloqueio removido.');
     }
 
     // --- Unidades (Com Paginação Rápida) ---
@@ -2733,26 +2811,146 @@
     }
 
     // --- Equipe ---
+    function getPermissoesPadraoRole(perfil) {
+      return perfil === 'portaria'
+        ? ['portaria']
+        : MENUS_SISTEMA.map(m => m.id);
+    }
+
+    function parsePermissoesPerfil(p) {
+      if (Array.isArray(p?.permissoes) && p.permissoes.length) return p.permissoes;
+      try {
+        const parsed = JSON.parse(p?.permissoes_json || '[]');
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      } catch {}
+      return getPermissoesPadraoRole(p?.perfil);
+    }
+
+    function renderizarCheckboxesPermissoesEquipe(selecionadas = null) {
+      const box = document.getElementById('eq-permissoes-box');
+      if (!box) return;
+      const perfil = document.getElementById('eq-perfil')?.value || 'gestao';
+      const ativas = Array.isArray(selecionadas) ? selecionadas : getPermissoesPadraoRole(perfil);
+
+      box.innerHTML = MENUS_SISTEMA.map(m => `
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#121215] border border-zinc-800 text-xs text-zinc-200 cursor-pointer hover:border-amber-500/40">
+          <input type="checkbox" class="eq-perm-chk" value="${m.id}" ${ativas.includes(m.id) ? 'checked' : ''} />
+          <span>${m.label}</span>
+        </label>
+      `).join('');
+    }
+
+    function aplicarPermissoesPadraoPerfil() {
+      renderizarCheckboxesPermissoesEquipe();
+    }
+
     function renderizarEquipe() {
       const condo = getCondoAtivo();
+      const boxPerms = document.getElementById('eq-permissoes-box');
+      if (boxPerms && !boxPerms.children.length) {
+        renderizarCheckboxesPermissoesEquipe();
+      }
+
       const usuarios = state.perfis.filter(p => p.condominio_id === condo.id);
       const roleLabels = { gestao: 'Gestão (Síndico/Admin)', portaria: 'Portaria / Coordenação' };
 
-      document.getElementById('lista-equipe-condo').innerHTML = usuarios.map(p => `
+      document.getElementById('lista-equipe-condo').innerHTML = usuarios.map(p => {
+        const perms = parsePermissoesPerfil(p);
+        const badges = perms.map(id => {
+          const item = MENUS_SISTEMA.find(m => m.id === id);
+          return `<span class="px-2 py-0.5 rounded bg-zinc-800/90 border border-zinc-700 text-zinc-300 text-[10px]">${item ? item.label : id}</span>`;
+        }).join('');
+
+        return `
         <div class="py-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <strong class="text-white">${p.nome}</strong>
-            <span class="ml-2 px-2 py-0.5 rounded-full bg-zinc-800 text-amber-400 text-[11px] font-semibold">${roleLabels[p.perfil] || p.perfil}</span>
-            <span class="block text-zinc-400 mt-0.5">E-mail: <strong class="text-zinc-200">${p.email}</strong> • Senha: <code class="text-amber-400">${p.senha}</code></span>
+          <div class="space-y-1">
+            <div>
+              <strong class="text-white">${p.nome}</strong>
+              <span class="ml-2 px-2 py-0.5 rounded-full bg-zinc-800 text-amber-400 text-[11px] font-semibold">${roleLabels[p.perfil] || p.perfil}</span>
+            </div>
+            <span class="block text-zinc-400">E-mail: <strong class="text-zinc-200">${p.email}</strong> • Senha: <code class="text-amber-400">${p.senha}</code></span>
+            <div class="flex flex-wrap gap-1 pt-0.5">${badges}</div>
           </div>
           <div class="flex items-center gap-2">
+            <button onclick="abrirModalEditarPerfil(${p.id})" class="px-2.5 py-1 rounded-lg bg-[#18181c] border border-zinc-700 text-zinc-200 hover:bg-zinc-800 font-semibold">✏️ Permissões</button>
             <button onclick="alternarPerfil(${p.id})" class="px-2.5 py-1 rounded-lg font-semibold ${p.ativo ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-zinc-800 text-zinc-500'}">
               ${p.ativo ? 'Ativo' : 'Bloqueado'}
             </button>
             <button onclick="excluirPerfil(${p.id})" class="px-2.5 py-1 rounded-lg border border-rose-800 text-rose-300 hover:bg-rose-600 hover:text-white font-semibold">Remover</button>
           </div>
         </div>
-      `).join('') || '<p class="text-zinc-500 py-3">Nenhum usuário cadastrado para este condomínio.</p>';
+      `;
+      }).join('') || '<p class="text-zinc-500 py-3">Nenhum usuário cadastrado para este condomínio.</p>';
+    }
+
+    function abrirModalEditarPerfil(id) {
+      const p = state.perfis.find(x => x.id === Number(id));
+      if (!p) return;
+      const permsAtuais = parsePermissoesPerfil(p);
+
+      abrirModal({
+        titulo: `✏️ Editar Acesso — ${p.nome}`,
+        html: `
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-1">Nome</label>
+                <input type="text" id="edp-nome" value="${p.nome}" class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-1">Perfil</label>
+                <select id="edp-perfil" class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-white">
+                  <option value="gestao" ${p.perfil === 'gestao' ? 'selected' : ''}>Gestão (Síndico / Admin)</option>
+                  <option value="portaria" ${p.perfil === 'portaria' ? 'selected' : ''}>Portaria / Coordenação</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-1">E-mail de login</label>
+                <input type="email" id="edp-email" value="${p.email}" class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-1">Nova Senha (opcional)</label>
+                <input type="text" id="edp-senha" placeholder="Manter atual" class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-zinc-400 mb-1.5">Menus Liberados</label>
+              <div class="flex flex-wrap gap-2">
+                ${MENUS_SISTEMA.map(m => `
+                  <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#18181c] border border-zinc-800 text-xs cursor-pointer">
+                    <input type="checkbox" class="edp-perm-chk" value="${m.id}" ${permsAtuais.includes(m.id) ? 'checked' : ''} />
+                    <span>${m.label}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `,
+        botoes: [
+          { label: 'Cancelar' },
+          {
+            label: 'Salvar Permissões',
+            primary: true,
+            keepOpen: true,
+            onClick: async () => {
+              const permissoes = [...document.querySelectorAll('.edp-perm-chk:checked')].map(el => el.value);
+              if (!permissoes.length) return mostrarToast('⚠️ Selecione pelo menos 1 item de menu.');
+              const ok = await executarAcao('editar_perfil', {
+                id: p.id,
+                nome: document.getElementById('edp-nome').value.trim() || p.nome,
+                perfil: document.getElementById('edp-perfil').value,
+                email: document.getElementById('edp-email').value.trim() || p.email,
+                senha: document.getElementById('edp-senha').value.trim(),
+                permissoes
+              });
+              if (ok) {
+                fecharModal();
+                mostrarToast('✅ Permissões do usuário atualizadas!');
+              }
+            }
+          }
+        ]
+      });
     }
 
     async function cadastrarUsuarioEquipe() {
@@ -2761,11 +2959,13 @@
       const perfil = document.getElementById('eq-perfil').value;
       const email = document.getElementById('eq-email').value.trim();
       const senha = document.getElementById('eq-senha').value.trim() || '1234';
+      const permissoes = [...document.querySelectorAll('.eq-perm-chk:checked')].map(el => el.value);
       if (!nome || !email) return mostrarToast('⚠️ Informe nome e e-mail.');
+      if (!permissoes.length) return mostrarToast('⚠️ Selecione pelo menos 1 item de menu para este usuário.');
 
       ['eq-nome', 'eq-email', 'eq-senha'].forEach(id => document.getElementById(id).value = '');
-      await executarAcao('criar_perfil', { condominioId: condo.id, nome, perfil, email, senha });
-      mostrarToast('👤 Acesso criado!');
+      const ok = await executarAcao('criar_perfil', { condominioId: condo.id, nome, perfil, email, senha, permissoes });
+      if (ok) mostrarToast('👤 Acesso criado com permissões definidas!');
     }
 
     async function alternarPerfil(id) { await executarAcao('alternar_perfil', { id }); }
@@ -3034,6 +3234,45 @@
       document.getElementById('chk-termo').checked = false;
     }
 
+    function formatarNumeroWhatsapp(tel) {
+      const digits = String(tel || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.length === 10 || digits.length === 11) return '55' + digits;
+      return digits;
+    }
+
+    function montarLinkComprovanteWhatsapp(condo, u, esp, dataEvento, valor, destino = 'condominio') {
+      const taxaTxt = Number(valor || 0) > 0 ? `R$ ${Number(valor).toFixed(2)} (no boleto)` : 'Gratuita';
+      const prazo = Number(esp?.prazo || 7);
+      const mensagem =
+        `✅ *COMPROVANTE DE RESERVA — ${condo.nome.toUpperCase()}*\n\n` +
+        `📍 *Espaço:* ${esp?.nome || 'Área Comum'}\n` +
+        `📅 *Data:* ${formatarDataBR(dataEvento)}\n` +
+        `🏠 *Unidade:* ${u.bloco} • Ap ${u.ap}\n` +
+        `👤 *Titular:* ${u.proprietario}\n` +
+        `💰 *Taxa:* ${taxaTxt}\n` +
+        `⏳ *Cancelamento gratuito:* até ${prazo} dias antes\n\n` +
+        `_Reserva confirmada pelo portal CONDO.io_`;
+
+      const telAlvo = destino === 'morador'
+        ? formatarNumeroWhatsapp(u.whatsapp)
+        : formatarNumeroWhatsapp(condo.telefone_contato || u.whatsapp);
+
+      return telAlvo
+        ? `https://wa.me/${telAlvo}?text=${encodeURIComponent(mensagem)}`
+        : `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
+    }
+
+    function enviarComprovanteReservaWhatsapp(reservaId) {
+      const condo = getCondoAtivo();
+      const u = state.unidades.find(x => x.id === state.unidadeLogadaId);
+      const r = state.reservas.find(x => x.id === Number(reservaId));
+      if (!condo || !u || !r) return;
+      const esp = getEspacosCondo(condo).find(e => e.id === r.espaco_id) || { nome: r.espaco_id, prazo: 7 };
+      const url = montarLinkComprovanteWhatsapp(condo, u, esp, r.data_evento, r.valor, 'morador');
+      window.open(url, '_blank');
+    }
+
     async function confirmarReserva() {
       const condo = getCondoAtivo();
       const u = state.unidades.find(x => x.id === state.unidadeLogadaId);
@@ -3057,7 +3296,38 @@
         observacaoFinanceira: taxa > 0 ? `Taxa ${esp.nome}` : 'Isento'
       });
 
-      if (ok) mostrarToast('✅ Reserva confirmada!');
+      if (ok) {
+        mostrarToast('✅ Reserva confirmada!');
+        const linkMorador = montarLinkComprovanteWhatsapp(condo, u, esp, dataEvento, taxa, 'morador');
+        const linkAdm = montarLinkComprovanteWhatsapp(condo, u, esp, dataEvento, taxa, 'condominio');
+
+        abrirModal({
+          titulo: '✅ Reserva Confirmada com Sucesso!',
+          html: `
+            <div class="space-y-3">
+              <p class="text-zinc-300">Sua reserva já está garantida no calendário e sincronizada com a portaria.</p>
+              <div class="bg-[#18181c] border border-zinc-800 rounded-xl p-3.5 space-y-1.5 text-xs">
+                <div class="flex justify-between"><span class="text-zinc-400">Espaço:</span><strong class="text-white">${esp.nome}</strong></div>
+                <div class="flex justify-between"><span class="text-zinc-400">Data:</span><strong class="text-amber-400">${formatarDataBR(dataEvento)}</strong></div>
+                <div class="flex justify-between"><span class="text-zinc-400">Unidade:</span><strong class="text-white">${u.bloco} • Ap ${u.ap}</strong></div>
+                <div class="flex justify-between"><span class="text-zinc-400">Taxa:</span><strong class="text-emerald-400">${taxa > 0 ? `R$ ${taxa.toFixed(2)}` : 'Gratuita'}</strong></div>
+              </div>
+              <div class="space-y-2 pt-1">
+                <a href="${linkMorador}" target="_blank"
+                  class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition">
+                  <span>💬</span> <span>Receber / Salvar Comprovante no WhatsApp</span>
+                </a>
+                ${condo.telefone_contato ? `
+                <a href="${linkAdm}" target="_blank"
+                  class="w-full py-2 px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-semibold text-xs flex items-center justify-center gap-2 transition">
+                  <span>🏢</span> <span>Enviar Comprovante para a Administração</span>
+                </a>` : ''}
+              </div>
+            </div>
+          `,
+          botoes: [{ label: 'Concluir', primary: true }]
+        });
+      }
     }
 
     function renderizarMinhasReservas() {
@@ -3094,6 +3364,10 @@
                 Cancelar
               </button>
             </div>
+            <button onclick="enviarComprovanteReservaWhatsapp(${r.id})"
+              class="w-full py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 font-semibold transition">
+              💬 Comprovante no WhatsApp
+            </button>
           </div>`;
       }).join('');
     }
@@ -3171,7 +3445,14 @@
         const obs = (!noPrazo && valorAtual > 0) ? 'Multa Cancelamento Fora do Prazo' : 'Cancelada no prazo';
 
         await executarAcao('cancelar_reserva', {
-          id, status: novoStatus, valor: novoValor, lancadoBoleto: novoValor === 0, observacaoFinanceira: obs
+          id,
+          condominioId: r.condominio_id,
+          espacoId: r.espaco_id,
+          dataEvento: r.data_evento,
+          status: novoStatus,
+          valor: novoValor,
+          lancadoBoleto: novoValor === 0,
+          observacaoFinanceira: obs
         });
         mostrarToast(novoValor > 0 ? '⚠️ Cancelada fora do prazo (taxa mantida).' : '✅ Reserva cancelada.');
       });

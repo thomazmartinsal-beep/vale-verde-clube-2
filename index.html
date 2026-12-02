@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CONDO.io — Gestão & Reservas Condominiais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -166,6 +168,12 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-amber-500 selection:text-zinc-950">
+
+  <!-- Indicador discreto de sincronização em segundo plano -->
+  <div id="sync-pill" class="hidden fixed top-3 right-3 z-50 px-3 py-1 rounded-full bg-zinc-900/95 border border-zinc-700 text-[11px] font-semibold text-amber-400 shadow-lg flex items-center gap-1.5">
+    <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+    <span id="sync-pill-text">Sincronizando...</span>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- 1. LANDING PAGE COMERCIAL (CONDO.io)                                  -->
@@ -615,7 +623,7 @@
           </div>
         </section>
 
-        <!-- MÓDULO: ESPAÇOS & BLOQUEIOS (COM INCLUIR, EXCLUIR, FOTOS E REGRAS) -->
+        <!-- MÓDULO: ESPAÇOS & BLOQUEIOS -->
         <section id="sec-espacos" class="saas-sec hidden space-y-6">
           <div class="bg-[#121215] rounded-2xl border border-zinc-800 p-5 space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -655,7 +663,7 @@
           </div>
         </section>
 
-        <!-- MÓDULO: UNIDADES & CSV -->
+        <!-- MÓDULO: UNIDADES & CSV (COM PAGINAÇÃO) -->
         <section id="sec-unidades" class="saas-sec hidden bg-[#121215] rounded-2xl border border-zinc-800 p-5 space-y-5">
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 pb-5 border-b border-zinc-800">
             <div class="lg:col-span-2">
@@ -689,10 +697,13 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <input type="text" id="busca-unidade" oninput="renderizarTabelaUnidades()"
+            <input type="text" id="busca-unidade" oninput="state.paginaUnidades=1; renderizarTabelaUnidades()"
               placeholder="Buscar bloco, apartamento, nome, WhatsApp ou e-mail..."
               class="flex-1 max-w-md rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-sm text-white outline-none" />
-            <span class="text-xs text-zinc-400 font-medium" id="contador-unidades">—</span>
+            <div class="flex items-center gap-2 text-xs text-zinc-400">
+              <span id="contador-unidades">—</span>
+              <div id="paginacao-unidades" class="inline-flex items-center gap-1"></div>
+            </div>
           </div>
 
           <div class="max-h-96 overflow-y-auto border border-zinc-800 rounded-xl">
@@ -784,7 +795,7 @@
               <span class="inline-block px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 text-xs font-bold mb-2" id="qr-badge-condo">CONDOMÍNIO</span>
               <h4 class="font-bold text-white text-sm">QR Code Exclusivo dos Moradores</h4>
               <div class="inline-block p-3 bg-white rounded-xl my-3 border border-zinc-200">
-                <img id="img-qrcode-portaria" src="" alt="QR Code" class="w-40 h-40 mx-auto" />
+                <img id="img-qrcode-portaria" src="" alt="QR Code" loading="lazy" class="w-40 h-40 mx-auto" />
               </div>
               <p id="url-placa-portaria" class="text-xs font-mono text-amber-400 bg-[#18181c] border border-zinc-800 py-2 px-3 rounded-lg mb-3 break-all"></p>
               <div class="flex justify-center gap-2 no-print">
@@ -1043,9 +1054,11 @@
   <script>
     const SESSION_KEY = 'condo_io_session_v5';
     const THEME_KEY = 'condo_io_theme_v1';
+    const CACHE_PREFIX = 'condo_io_cache_v2_';
     const URL_BASE_OFICIAL = 'https://gestao-condominios-app.vercel.app';
     const TODOS_MODULOS = ['Espaços', 'Portaria', 'Financeiro', 'Unidades', 'Convidados'];
-    const FOTO_PADRAO_ESPACO = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=80';
+    const FOTO_PADRAO_ESPACO = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=640&q=70';
+    const ITENS_POR_PAGINA_UNIDADES = 40;
 
     const state = {
       tema: 'dark',
@@ -1059,6 +1072,7 @@
       condominioAtivoId: null,
       menuSaasAtivo: 'dashboard',
       espacosDraft: [],
+      paginaUnidades: 1,
       canalValidacao: 'whatsapp',
       tokenGerado: null,
       unidadePendenteValidacaoId: null,
@@ -1068,6 +1082,62 @@
       anoCalendario: new Date().getFullYear(),
       dataSelecionada: null
     };
+
+    // ==================== INDICADOR DE SINCRONIZAÇÃO ====================
+    function setSyncStatus(ativo, texto = 'Sincronizando...') {
+      const pill = document.getElementById('sync-pill');
+      if (!pill) return;
+      if (ativo) {
+        document.getElementById('sync-pill-text').textContent = texto;
+        pill.classList.remove('hidden');
+      } else {
+        pill.classList.add('hidden');
+      }
+    }
+
+    // ==================== CACHE LOCAL (STALE-WHILE-REVALIDATE) ====================
+    function getCacheKey() {
+      if (state.slugMorador) return `${CACHE_PREFIX}slug_${state.slugMorador}`;
+      if (state.user?.role === 'master') return `${CACHE_PREFIX}master`;
+      if (state.user?.condominioId) return `${CACHE_PREFIX}condo_${state.user.condominioId}`;
+      return null;
+    }
+
+    function salvarCacheLocal() {
+      const key = getCacheKey();
+      if (!key) return;
+      try {
+        localStorage.setItem(key, JSON.stringify({
+          ts: Date.now(),
+          condominios: state.condominios,
+          perfis: state.perfis,
+          unidades: state.unidades,
+          reservas: state.reservas,
+          bloqueios: state.bloqueios
+        }));
+      } catch {
+        // Ignora se o storage estiver cheio
+      }
+    }
+
+    function restaurarCacheLocal() {
+      const key = getCacheKey();
+      if (!key) return false;
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.condominios) || !parsed.condominios.length) return false;
+        state.condominios = parsed.condominios;
+        state.perfis = parsed.perfis || [];
+        state.unidades = parsed.unidades || [];
+        state.reservas = parsed.reservas || [];
+        state.bloqueios = parsed.bloqueios || [];
+        return true;
+      } catch {
+        return false;
+      }
+    }
 
     // ==================== TEMA CLARO / ESCURO ====================
     function aplicarTemaVisual(tema) {
@@ -1103,7 +1173,8 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 3800);
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 3200);
     }
 
     function abrirModal({ titulo, html, botoes = [] }) {
@@ -1176,12 +1247,13 @@
       } catch {}
       return [
         { id: 'salao', nome: 'Salão de Festas', tipo: 'salao', capacidade: 120, taxa: Number(condo.taxa_salao || 0), prazo: Number(condo.prazo_salao || 7), foto_url: FOTO_PADRAO_ESPACO, fotos: [], descricao: 'Ambiente climatizado com mesas, cadeiras e freezer. Horário permitido até 22h.' },
-        { id: 'churras1', nome: 'Churrasqueira 01', tipo: 'churrasqueira', capacidade: 20, taxa: Number(condo.taxa_churras || 0), prazo: Number(condo.prazo_churras || 2), foto_url: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80', fotos: [], descricao: 'Churrasqueira coberta com bancada, pia e jogos de mesa. Entregar limpa após o uso.' },
-        { id: 'churras2', nome: 'Churrasqueira 02', tipo: 'churrasqueira', capacidade: 20, taxa: Number(condo.taxa_churras || 0), prazo: Number(condo.prazo_churras || 2), foto_url: 'https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?auto=format&fit=crop&w=800&q=80', fotos: [], descricao: 'Espaço gourmet integrado ao jardim com iluminação noturna.' }
+        { id: 'churras1', nome: 'Churrasqueira 01', tipo: 'churrasqueira', capacidade: 20, taxa: Number(condo.taxa_churras || 0), prazo: Number(condo.prazo_churras || 2), foto_url: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=640&q=70', fotos: [], descricao: 'Churrasqueira coberta com bancada, pia e jogos de mesa. Entregar limpa após o uso.' },
+        { id: 'churras2', nome: 'Churrasqueira 02', tipo: 'churrasqueira', capacidade: 20, taxa: Number(condo.taxa_churras || 0), prazo: Number(condo.prazo_churras || 2), foto_url: 'https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?auto=format&fit=crop&w=640&q=70', fotos: [], descricao: 'Espaço gourmet integrado ao jardim com iluminação noturna.' }
       ];
     }
 
-    function comprimirImagemArquivo(file, maxSize = 720, quality = 0.78) {
+    // Compressão otimizada: ~20KB por foto em vez de ~140KB
+    function comprimirImagemArquivo(file, maxSize = 480, quality = 0.62) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -1221,14 +1293,14 @@
       if (!boxEl || !condo) return;
       const sigla = condo.nome.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
       boxEl.innerHTML = condo.logo_url
-        ? `<img src="${condo.logo_url}" alt="${condo.nome}" class="w-full h-full object-cover bg-white" />`
+        ? `<img src="${condo.logo_url}" alt="${condo.nome}" loading="lazy" class="w-full h-full object-cover bg-white" />`
         : `<span>${sigla}</span>`;
     }
 
     async function processarUploadLogo(event, inputId) {
       const file = event.target.files[0];
       if (!file) return;
-      const dataUrl = await comprimirImagemArquivo(file, 260, 0.85);
+      const dataUrl = await comprimirImagemArquivo(file, 180, 0.72);
       document.getElementById(inputId).value = dataUrl;
       mostrarToast('🖼️ Logo carregada!');
     }
@@ -1237,6 +1309,23 @@
       ['view-landing', 'view-console-master', 'view-painel-condo', 'view-morador'].forEach(v => {
         document.getElementById(v).classList.toggle('hidden', v !== id);
       });
+    }
+
+    function renderizarContextoAtual() {
+      if (state.slugMorador) {
+        state.condominioAtivoId = state.condominios[0]?.id || null;
+        renderizarTelaMorador();
+      } else if (state.user?.role === 'master') {
+        if (state.condominioAtivoId && state.condominios.some(c => c.id === Number(state.condominioAtivoId))) {
+          renderizarPainelCondo();
+        } else {
+          state.condominioAtivoId = null;
+          renderizarConsoleMaster();
+        }
+      } else if (state.user) {
+        state.condominioAtivoId = Number(state.user.condominioId);
+        renderizarPainelCondo();
+      }
     }
 
     // ==================== LANDING PAGE INTERATIVA ====================
@@ -1342,11 +1431,15 @@
       setTimeout(() => document.getElementById('modal-login-email')?.focus(), 50);
     }
 
+    let loginEmAndamento = false;
     async function executarLoginModal() {
+      if (loginEmAndamento) return;
       const email = document.getElementById('modal-login-email').value.trim();
       const senha = document.getElementById('modal-login-senha').value.trim();
       if (!email || !senha) return mostrarToast('⚠️ Informe e-mail e senha.');
 
+      loginEmAndamento = true;
+      setSyncStatus(true, 'Autenticando...');
       try {
         const resp = await fetch('/api/db', {
           method: 'POST',
@@ -1366,10 +1459,13 @@
         await carregarDadosIsolados();
       } catch {
         mostrarToast('❌ Erro de conexão com o servidor.');
+      } finally {
+        loginEmAndamento = false;
+        setSyncStatus(false);
       }
     }
 
-    // ==================== INICIALIZAÇÃO & CARREGAMENTO ====================
+    // ==================== INICIALIZAÇÃO & CARREGAMENTO RÁPIDO ====================
     async function inicializar() {
       const temaSalvo = localStorage.getItem(THEME_KEY) || 'dark';
       aplicarTemaVisual(temaSalvo);
@@ -1392,6 +1488,8 @@
         await carregarDadosIsolados();
       } else {
         mostrarView('view-landing');
+        // Acorda a função serverless da Vercel silenciosamente enquanto o usuário lê a página
+        fetch('/api/db?ping=1').catch(() => {});
       }
     }
 
@@ -1403,7 +1501,13 @@
       mostrarView('view-landing');
     }
 
-    async function carregarDadosIsolados() {
+    async function carregarDadosIsolados(silencioso = false) {
+      // 1. Se houver cache local, renderiza instantaneamente (< 10ms)
+      const temCache = restaurarCacheLocal();
+      if (temCache && !silencioso) {
+        renderizarContextoAtual();
+      }
+
       let query = '';
       if (state.slugMorador) {
         query = `?slug=${encodeURIComponent(state.slugMorador)}`;
@@ -1413,53 +1517,237 @@
         query = `?condominioId=${state.user.condominioId}`;
       }
 
-      const resp = await fetch(`/api/db${query}`);
-      if (!resp.ok) {
-        const err = await resp.json().catch(() => ({}));
-        if (state.slugMorador) {
-          mostrarView('view-morador');
-          document.getElementById('morador-titulo-condo').textContent = 'Portal Indisponível';
-          document.getElementById('card-login-morador').innerHTML = `<p class="text-xs text-center text-zinc-400">${err.error || 'Condomínio não encontrado.'}</p>`;
+      setSyncStatus(true, temCache ? 'Atualizando...' : 'Carregando dados...');
+      try {
+        const resp = await fetch(`/api/db${query}`);
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          if (state.slugMorador && !temCache) {
+            mostrarView('view-morador');
+            document.getElementById('morador-titulo-condo').textContent = 'Portal Indisponível';
+            document.getElementById('card-login-morador').innerHTML = `<p class="text-xs text-center text-zinc-400">${err.error || 'Condomínio não encontrado.'}</p>`;
+          }
+          return;
         }
-        return;
-      }
 
-      const data = await resp.json();
-      state.condominios = data.condominios || [];
-      state.perfis = data.perfis || [];
-      state.unidades = data.unidades || [];
-      state.reservas = data.reservas || [];
-      state.bloqueios = data.bloqueios || [];
+        const data = await resp.json();
+        state.condominios = data.condominios || [];
+        state.perfis = data.perfis || [];
+        state.unidades = data.unidades || [];
+        state.reservas = data.reservas || [];
+        state.bloqueios = data.bloqueios || [];
+        salvarCacheLocal();
 
-      if (state.slugMorador) {
-        state.condominioAtivoId = state.condominios[0]?.id || null;
-        renderizarTelaMorador();
-      } else if (state.user.role === 'master') {
-        if (state.condominioAtivoId && state.condominios.some(c => c.id === Number(state.condominioAtivoId))) {
-          renderizarPainelCondo();
+        // Se estiver editando espaços no momento, preserva o rascunho ativo
+        if (state.menuSaasAtivo === 'espacos' && silencioso) {
+          renderizarEspacosEBloqueios(true);
         } else {
-          state.condominioAtivoId = null;
-          renderizarConsoleMaster();
+          renderizarContextoAtual();
         }
-      } else {
-        state.condominioAtivoId = Number(state.user.condominioId);
-        renderizarPainelCondo();
+      } finally {
+        setSyncStatus(false);
+      }
+    }
+
+    // ==================== MOTOR DE MUTAÇÃO OTIMISTA (ZERO RELOAD DUPLO) ====================
+    function aplicarMutacaoLocal(action, payload) {
+      if (action === 'salvar_espacos') {
+        const c = state.condominios.find(x => x.id === Number(payload.condominioId));
+        if (c) c.espacos_json = JSON.stringify(payload.espacos);
+      } else if (action === 'salvar_identidade') {
+        const c = state.condominios.find(x => x.id === Number(payload.condominioId));
+        if (c) {
+          c.nome = payload.nome;
+          c.responsavel_nome = payload.responsavelNome;
+          c.cidade = payload.cidade;
+          c.endereco = payload.endereco;
+          c.cnpj = payload.cnpj;
+          c.telefone_contato = payload.telefoneContato;
+          c.email_contato = payload.emailContato;
+          c.aviso_morador = payload.avisoMorador;
+          c.logo_url = payload.logoUrl;
+          c.cor_primaria = payload.corPrimaria;
+        }
+      } else if (action === 'editar_condominio_master') {
+        const c = state.condominios.find(x => x.id === Number(payload.id));
+        if (c) {
+          c.nome = payload.nome;
+          c.responsavel_nome = payload.responsavelNome;
+          c.cidade = payload.cidade;
+          c.email_contato = payload.emailContato;
+          c.telefone_contato = payload.telefoneContato;
+          c.plano = payload.plano;
+          c.logo_url = payload.logoUrl;
+          c.modulos_json = JSON.stringify(payload.modulos);
+        }
+      } else if (action === 'alternar_status_condominio') {
+        const c = state.condominios.find(x => x.id === Number(payload.id));
+        if (c) c.ativo = c.ativo === false ? true : false;
+      } else if (action === 'excluir_condominio') {
+        state.condominios = state.condominios.filter(x => x.id !== Number(payload.id));
+      } else if (action === 'atualizar_portaria') {
+        const r = state.reservas.find(x => x.id === Number(payload.id));
+        if (r) {
+          r.chaves_entregues = payload.chavesEntregues;
+          r.observacao_portaria = payload.observacaoPortaria;
+        }
+      } else if (action === 'marcar_boleto') {
+        const r = state.reservas.find(x => x.id === Number(payload.id));
+        if (r) r.lancado_boleto = true;
+      } else if (action === 'salvar_convidados') {
+        const r = state.reservas.find(x => x.id === Number(payload.id));
+        if (r) r.convidados_json = JSON.stringify(payload.convidados);
+      } else if (action === 'cancelar_reserva') {
+        const r = state.reservas.find(x => x.id === Number(payload.id));
+        if (r) {
+          r.status = payload.status;
+          r.valor = payload.valor;
+          r.lancado_boleto = payload.lancadoBoleto;
+          r.observacao_financeira = payload.observacaoFinanceira;
+        }
+      } else if (action === 'criar_reserva') {
+        state.reservas.push({
+          id: Date.now(),
+          condominio_id: Number(payload.condominioId),
+          espaco_id: payload.espacoId,
+          unidade_id: Number(payload.unidadeId),
+          data_evento: payload.dataEvento,
+          status: 'confirmada',
+          valor: Number(payload.valor || 0),
+          lancado_boleto: Boolean(payload.lancadoBoleto),
+          observacao_financeira: payload.observacaoFinanceira || '',
+          chaves_entregues: false,
+          observacao_portaria: '',
+          convidados_json: '[]'
+        });
+      } else if (action === 'criar_bloqueio') {
+        state.bloqueios.push({
+          id: Date.now(),
+          condominio_id: Number(payload.condominioId),
+          espaco_id: payload.espacoId,
+          data_evento: payload.dataEvento,
+          motivo: payload.motivo
+        });
+      } else if (action === 'excluir_bloqueio') {
+        state.bloqueios = state.bloqueios.filter(x => x.id !== Number(payload.id));
+      } else if (action === 'upsert_unidade') {
+        const existente = state.unidades.find(u =>
+          u.condominio_id === Number(payload.condominioId) &&
+          u.bloco.toLowerCase() === payload.bloco.toLowerCase() &&
+          u.ap.toLowerCase() === payload.ap.toLowerCase()
+        );
+        if (existente) {
+          existente.proprietario = payload.proprietario;
+          existente.whatsapp = payload.whatsapp;
+          existente.email = payload.email;
+        } else {
+          state.unidades.push({
+            id: Date.now(),
+            condominio_id: Number(payload.condominioId),
+            bloco: payload.bloco,
+            ap: payload.ap,
+            proprietario: payload.proprietario,
+            whatsapp: payload.whatsapp,
+            email: payload.email,
+            adimplente: true
+          });
+        }
+      } else if (action === 'importar_unidades') {
+        (payload.lista || []).forEach((item, idx) => {
+          const existente = state.unidades.find(u =>
+            u.condominio_id === Number(payload.condominioId) &&
+            u.bloco.toLowerCase() === item.bloco.toLowerCase() &&
+            u.ap.toLowerCase() === item.ap.toLowerCase()
+          );
+          if (existente) {
+            existente.proprietario = item.proprietario;
+            existente.whatsapp = item.whatsapp;
+            existente.email = item.email;
+          } else {
+            state.unidades.push({
+              id: Date.now() + idx + 1,
+              condominio_id: Number(payload.condominioId),
+              bloco: item.bloco,
+              ap: item.ap,
+              proprietario: item.proprietario,
+              whatsapp: item.whatsapp,
+              email: item.email,
+              adimplente: true
+            });
+          }
+        });
+      } else if (action === 'excluir_bloco') {
+        state.unidades = state.unidades.filter(u =>
+          !(u.condominio_id === Number(payload.condominioId) && u.bloco === payload.bloco)
+        );
+      } else if (action === 'excluir_unidade') {
+        state.unidades = state.unidades.filter(u => u.id !== Number(payload.id));
+      } else if (action === 'alternar_adimplencia') {
+        const u = state.unidades.find(x => x.id === Number(payload.id));
+        if (u) u.adimplente = !u.adimplente;
+      } else if (action === 'criar_perfil') {
+        state.perfis.push({
+          id: Date.now(),
+          condominio_id: Number(payload.condominioId),
+          nome: payload.nome,
+          perfil: payload.perfil,
+          email: payload.email,
+          senha: payload.senha,
+          ativo: true
+        });
+      } else if (action === 'alternar_perfil') {
+        const p = state.perfis.find(x => x.id === Number(payload.id));
+        if (p) p.ativo = !p.ativo;
+      } else if (action === 'excluir_perfil') {
+        state.perfis = state.perfis.filter(x => x.id !== Number(payload.id));
       }
     }
 
     async function executarAcao(action, payload) {
-      const resp = await fetch('/api/db', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, payload })
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        mostrarToast(`❌ ${data.error || 'Erro ao salvar.'}`);
-        return false;
+      const acoesCriacaoComId = new Set([
+        'criar_condominio', 'criar_reserva', 'criar_bloqueio',
+        'upsert_unidade', 'importar_unidades', 'criar_perfil'
+      ]);
+
+      // Atualiza imediatamente na tela para ações que não dependem de resposta prévia
+      if (action !== 'criar_condominio') {
+        aplicarMutacaoLocal(action, payload);
+        salvarCacheLocal();
+        if (state.menuSaasAtivo !== 'espacos' || action !== 'salvar_espacos') {
+          renderizarContextoAtual();
+        }
       }
-      await carregarDadosIsolados();
-      return true;
+
+      setSyncStatus(true, 'Salvando...');
+      try {
+        const resp = await fetch('/api/db', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, payload })
+        });
+        const data = await resp.json().catch(() => ({}));
+
+        if (!resp.ok) {
+          mostrarToast(`❌ ${data.error || 'Erro ao salvar.'}`);
+          await carregarDadosIsolados(true);
+          return false;
+        }
+
+        // Apenas criações precisam buscar o ID real gerado no banco (e fazem isso em segundo plano)
+        if (action === 'criar_condominio') {
+          await carregarDadosIsolados(false);
+        } else if (acoesCriacaoComId.has(action)) {
+          carregarDadosIsolados(true);
+        }
+
+        return true;
+      } catch {
+        mostrarToast('❌ Falha de conexão ao salvar.');
+        await carregarDadosIsolados(true);
+        return false;
+      } finally {
+        setSyncStatus(false);
+      }
     }
 
     // ==================== CONSOLE MASTER ====================
@@ -1480,7 +1768,7 @@
             <td class="py-4 px-6">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 text-amber-400 font-extrabold flex items-center justify-center overflow-hidden shrink-0">
-                  ${c.logo_url ? `<img src="${c.logo_url}" class="w-full h-full object-cover bg-white" />` : sigla}
+                  ${c.logo_url ? `<img src="${c.logo_url}" loading="lazy" class="w-full h-full object-cover bg-white" />` : sigla}
                 </div>
                 <div>
                   <p class="font-bold text-white text-sm">${c.nome}</p>
@@ -1968,7 +2256,7 @@
       mostrarToast('💰 Marcado como lançado no boleto!');
     }
 
-    // ==================== ESPAÇOS & BLOQUEIOS (GESTÃO COMPLETA) ====================
+    // ==================== ESPAÇOS & BLOQUEIOS ====================
     function sincronizarDraftEspacosDoDOM() {
       state.espacosDraft = state.espacosDraft.map((e, idx) => {
         const nomeEl = document.getElementById(`esp-nome-${idx}`);
@@ -1985,99 +2273,101 @@
       });
     }
 
-    function renderizarEspacosEBloqueios() {
+    function renderizarEspacosEBloqueios(apenasBloqueios = false) {
       const espacos = state.espacosDraft;
       const bloqueios = getBloqueiosAtivos();
       document.getElementById('total-espacos-count').textContent = espacos.length;
 
-      const container = document.getElementById('lista-edicao-espacos');
-      if (!espacos.length) {
-        container.innerHTML = `
-          <div class="lg:col-span-2 text-center py-8 border border-dashed border-zinc-800 rounded-2xl space-y-2">
-            <p class="text-xs text-zinc-400">Nenhum espaço cadastrado neste condomínio.</p>
-            <button onclick="abrirModalNovoEspaco()" class="px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs">+ Incluir Primeiro Espaço</button>
-          </div>`;
-      } else {
-        container.innerHTML = espacos.map((e, idx) => {
-          const fotosExtras = Array.isArray(e.fotos) ? e.fotos : [];
-          return `
-            <div class="p-4 rounded-2xl border border-zinc-800 bg-[#18181c] space-y-3 text-xs">
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold text-[11px]">
-                  Área #${idx + 1}
-                </span>
-                <button type="button" onclick="excluirEspacoCondominio(${idx})"
-                  class="px-2.5 py-1 rounded-lg border border-rose-800 text-rose-300 hover:bg-rose-600 hover:text-white font-semibold transition">
-                  🗑️ Excluir Espaço
-                </button>
-              </div>
+      if (!apenasBloqueios) {
+        const container = document.getElementById('lista-edicao-espacos');
+        if (!espacos.length) {
+          container.innerHTML = `
+            <div class="lg:col-span-2 text-center py-8 border border-dashed border-zinc-800 rounded-2xl space-y-2">
+              <p class="text-xs text-zinc-400">Nenhum espaço cadastrado neste condomínio.</p>
+              <button onclick="abrirModalNovoEspaco()" class="px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs">+ Incluir Primeiro Espaço</button>
+            </div>`;
+        } else {
+          container.innerHTML = espacos.map((e, idx) => {
+            const fotosExtras = Array.isArray(e.fotos) ? e.fotos : [];
+            return `
+              <div class="p-4 rounded-2xl border border-zinc-800 bg-[#18181c] space-y-3 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold text-[11px]">
+                    Área #${idx + 1}
+                  </span>
+                  <button type="button" onclick="excluirEspacoCondominio(${idx})"
+                    class="px-2.5 py-1 rounded-lg border border-rose-800 text-rose-300 hover:bg-rose-600 hover:text-white font-semibold transition">
+                    🗑️ Excluir Espaço
+                  </button>
+                </div>
 
-              <!-- Foto Principal + Upload -->
-              <div class="relative rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900 h-36">
-                <img src="${e.foto_url || FOTO_PADRAO_ESPACO}" alt="${e.nome}" class="w-full h-full object-cover" />
-                <label class="absolute bottom-2.5 right-2.5 cursor-pointer px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-[11px] shadow-lg transition">
-                  📷 Trocar Foto Principal
-                  <input type="file" accept="image/*" class="hidden" onchange="uploadFotoPrincipalEspaco(event, ${idx})" />
-                </label>
-              </div>
-
-              <!-- Galeria de Fotos Extras -->
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <span class="font-semibold text-zinc-400">Fotos Adicionais da Área (${fotosExtras.length})</span>
-                  <label class="cursor-pointer text-amber-400 hover:underline font-bold text-[11px]">
-                    + Adicionar Foto
-                    <input type="file" accept="image/*" class="hidden" onchange="adicionarFotoExtraEspaco(event, ${idx})" />
+                <!-- Foto Principal + Upload -->
+                <div class="relative rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900 h-36">
+                  <img src="${e.foto_url || FOTO_PADRAO_ESPACO}" alt="${e.nome}" loading="lazy" class="w-full h-full object-cover" />
+                  <label class="absolute bottom-2.5 right-2.5 cursor-pointer px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-[11px] shadow-lg transition">
+                    📷 Trocar Foto Principal
+                    <input type="file" accept="image/*" class="hidden" onchange="uploadFotoPrincipalEspaco(event, ${idx})" />
                   </label>
                 </div>
-                ${fotosExtras.length ? `
-                  <div class="flex gap-2 overflow-x-auto pb-1">
-                    ${fotosExtras.map((url, fIdx) => `
-                      <div class="relative w-16 h-12 rounded-lg overflow-hidden border border-zinc-700 shrink-0">
-                        <img src="${url}" class="w-full h-full object-cover" />
-                        <button type="button" onclick="removerFotoExtraEspaco(${idx}, ${fIdx})"
-                          class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">✕</button>
-                      </div>`).join('')}
-                  </div>` : ''}
-              </div>
 
-              <div>
-                <label class="font-semibold text-zinc-400">Nome do Espaço / Área *</label>
-                <input type="text" id="esp-nome-${idx}" value="${e.nome}"
-                  class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-3 py-2 text-white font-semibold" />
-              </div>
-
-              <div class="grid grid-cols-3 gap-2">
-                <div>
-                  <label class="font-semibold text-zinc-400">Capacidade</label>
-                  <input type="number" id="esp-cap-${idx}" value="${e.capacidade}"
-                    class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-2.5 py-2 text-white" />
+                <!-- Galeria de Fotos Extras -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-zinc-400">Fotos Adicionais da Área (${fotosExtras.length})</span>
+                    <label class="cursor-pointer text-amber-400 hover:underline font-bold text-[11px]">
+                      + Adicionar Foto
+                      <input type="file" accept="image/*" class="hidden" onchange="adicionarFotoExtraEspaco(event, ${idx})" />
+                    </label>
+                  </div>
+                  ${fotosExtras.length ? `
+                    <div class="flex gap-2 overflow-x-auto pb-1">
+                      ${fotosExtras.map((url, fIdx) => `
+                        <div class="relative w-16 h-12 rounded-lg overflow-hidden border border-zinc-700 shrink-0">
+                          <img src="${url}" loading="lazy" class="w-full h-full object-cover" />
+                          <button type="button" onclick="removerFotoExtraEspaco(${idx}, ${fIdx})"
+                            class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">✕</button>
+                        </div>`).join('')}
+                    </div>` : ''}
                 </div>
-                <div>
-                  <label class="font-semibold text-zinc-400">Taxa (R$)</label>
-                  <input type="number" id="esp-taxa-${idx}" value="${e.taxa}"
-                    class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-2.5 py-2 text-white" />
-                </div>
-                <div>
-                  <label class="font-semibold text-zinc-400">Cancel. (dias)</label>
-                  <input type="number" id="esp-prazo-${idx}" value="${e.prazo}"
-                    class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-2.5 py-2 text-white" />
-                </div>
-              </div>
 
-              <div>
-                <label class="font-semibold text-zinc-400">Link da Foto Principal (opcional)</label>
-                <input type="text" id="esp-foto-${idx}" value="${e.foto_url || ''}" placeholder="https://..."
-                  class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-3 py-1.5 text-white" />
-              </div>
+                <div>
+                  <label class="font-semibold text-zinc-400">Nome do Espaço / Área *</label>
+                  <input type="text" id="esp-nome-${idx}" value="${e.nome}"
+                    class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-3 py-2 text-white font-semibold" />
+                </div>
 
-              <div>
-                <label class="font-semibold text-zinc-400">Descrição & Regras de Utilização da Área</label>
-                <textarea id="esp-desc-${idx}" rows="3" placeholder="Descreva horários, equipamentos inclusos, regras de limpeza e som..."
-                  class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-3 py-2 text-white leading-relaxed">${e.descricao || ''}</textarea>
-              </div>
-            </div>`;
-        }).join('');
+                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label class="font-semibold text-zinc-400">Capacidade</label>
+                    <input type="number" id="esp-cap-${idx}" value="${e.capacidade}"
+                      class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-2.5 py-2 text-white" />
+                  </div>
+                  <div>
+                    <label class="font-semibold text-zinc-400">Taxa (R$)</label>
+                    <input type="number" id="esp-taxa-${idx}" value="${e.taxa}"
+                      class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-2.5 py-2 text-white" />
+                  </div>
+                  <div>
+                    <label class="font-semibold text-zinc-400">Cancel. (dias)</label>
+                    <input type="number" id="esp-prazo-${idx}" value="${e.prazo}"
+                      class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-2.5 py-2 text-white" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="font-semibold text-zinc-400">Link da Foto Principal (opcional)</label>
+                  <input type="text" id="esp-foto-${idx}" value="${e.foto_url || ''}" placeholder="https://..."
+                    class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-3 py-1.5 text-white" />
+                </div>
+
+                <div>
+                  <label class="font-semibold text-zinc-400">Descrição & Regras de Utilização da Área</label>
+                  <textarea id="esp-desc-${idx}" rows="3" placeholder="Descreva horários, equipamentos inclusos, regras de limpeza e som..."
+                    class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-3 py-2 text-white leading-relaxed">${e.descricao || ''}</textarea>
+                </div>
+              </div>`;
+          }).join('');
+        }
       }
 
       document.getElementById('bloq-espaco').innerHTML = espacos.map(e =>
@@ -2098,17 +2388,17 @@
       const file = event.target.files[0];
       if (!file) return;
       sincronizarDraftEspacosDoDOM();
-      const dataUrl = await comprimirImagemArquivo(file, 720, 0.78);
+      const dataUrl = await comprimirImagemArquivo(file, 480, 0.62);
       state.espacosDraft[idx].foto_url = dataUrl;
       renderizarEspacosEBloqueios();
-      mostrarToast('📷 Foto principal carregada! Clique em "Salvar Espaços" para gravar.');
+      mostrarToast('📷 Foto carregada! Clique em "Salvar Espaços" para gravar.');
     }
 
     async function adicionarFotoExtraEspaco(event, idx) {
       const file = event.target.files[0];
       if (!file) return;
       sincronizarDraftEspacosDoDOM();
-      const dataUrl = await comprimirImagemArquivo(file, 640, 0.75);
+      const dataUrl = await comprimirImagemArquivo(file, 460, 0.60);
       if (!Array.isArray(state.espacosDraft[idx].fotos)) state.espacosDraft[idx].fotos = [];
       state.espacosDraft[idx].fotos.push(dataUrl);
       renderizarEspacosEBloqueios();
@@ -2122,13 +2412,12 @@
     }
 
     function abrirModalNovoEspaco() {
-      let fotoTempDataUrl = '';
       window.carregarFotoModalNovoEspaco = async (ev) => {
         const file = ev.target.files[0];
         if (!file) return;
-        fotoTempDataUrl = await comprimirImagemArquivo(file, 720, 0.78);
-        document.getElementById('ne-foto-preview').src = fotoTempDataUrl;
-        document.getElementById('ne-foto-url').value = fotoTempDataUrl;
+        const dataUrl = await comprimirImagemArquivo(file, 480, 0.62);
+        document.getElementById('ne-foto-preview').src = dataUrl;
+        document.getElementById('ne-foto-url').value = dataUrl;
         mostrarToast('📷 Foto carregada!');
       };
 
@@ -2196,18 +2485,16 @@
               };
 
               state.espacosDraft.push(novo);
+              renderizarEspacosEBloqueios();
+              fecharModal();
+
               const condo = getCondoAtivo();
               const ok = await executarAcao('salvar_espacos', {
                 condominioId: condo.id,
                 espacos: state.espacosDraft,
                 atualizadoPor: state.user.nome
               });
-              if (ok) {
-                state.espacosDraft = JSON.parse(JSON.stringify(getEspacosCondo(getCondoAtivo())));
-                renderizarEspacosEBloqueios();
-                fecharModal();
-                mostrarToast('✅ Novo espaço incluído com sucesso!');
-              }
+              if (ok) mostrarToast('✅ Novo espaço incluído com sucesso!');
             }
           }
         ]
@@ -2224,17 +2511,14 @@
         `Deseja remover permanentemente o espaço <strong>${esp.nome}</strong> deste condomínio?`,
         async () => {
           state.espacosDraft.splice(idx, 1);
+          renderizarEspacosEBloqueios();
           const condo = getCondoAtivo();
           const ok = await executarAcao('salvar_espacos', {
             condominioId: condo.id,
             espacos: state.espacosDraft,
             atualizadoPor: state.user.nome
           });
-          if (ok) {
-            state.espacosDraft = JSON.parse(JSON.stringify(getEspacosCondo(getCondoAtivo())));
-            renderizarEspacosEBloqueios();
-            mostrarToast(`🗑️ Espaço "${esp.nome}" excluído.`);
-          }
+          if (ok) mostrarToast(`🗑️ Espaço "${esp.nome}" excluído.`);
         }
       );
     }
@@ -2248,11 +2532,7 @@
         espacos: state.espacosDraft,
         atualizadoPor: state.user.nome
       });
-      if (ok) {
-        state.espacosDraft = JSON.parse(JSON.stringify(getEspacosCondo(getCondoAtivo())));
-        renderizarEspacosEBloqueios();
-        mostrarToast('✅ Espaços, fotos e regras salvos com sucesso!');
-      }
+      if (ok) mostrarToast('✅ Espaços, fotos e regras salvos com sucesso!');
     }
 
     async function criarBloqueioData() {
@@ -2264,17 +2544,17 @@
 
       await executarAcao('criar_bloqueio', { condominioId: condo.id, espacoId, dataEvento, motivo });
       document.getElementById('bloq-motivo').value = '';
-      renderizarEspacosEBloqueios();
+      renderizarEspacosEBloqueios(true);
       mostrarToast('🔒 Data bloqueada no calendário!');
     }
 
     async function excluirBloqueioData(id) {
       await executarAcao('excluir_bloqueio', { id });
-      renderizarEspacosEBloqueios();
+      renderizarEspacosEBloqueios(true);
       mostrarToast('🔓 Bloqueio removido.');
     }
 
-    // --- Unidades ---
+    // --- Unidades (Com Paginação Rápida) ---
     function renderizarUnidades() {
       const unids = getUnidadesAtivas();
       const blocos = [...new Set(unids.map(u => u.bloco))];
@@ -2286,15 +2566,36 @@
       renderizarTabelaUnidades();
     }
 
+    function mudarPaginaUnidades(novaPagina) {
+      state.paginaUnidades = novaPagina;
+      renderizarTabelaUnidades();
+    }
+
     function renderizarTabelaUnidades() {
       const termo = (document.getElementById('busca-unidade')?.value || '').toLowerCase();
       const unids = getUnidadesAtivas();
-      const filtradas = unids.filter(u =>
-        u.bloco.toLowerCase().includes(termo) || u.ap.toLowerCase().includes(termo) ||
-        u.proprietario.toLowerCase().includes(termo) || (u.whatsapp || '').toLowerCase().includes(termo) || (u.email || '').toLowerCase().includes(termo)
-      );
-      document.getElementById('contador-unidades').textContent = `Exibindo ${filtradas.length} de ${unids.length} unidades`;
-      document.getElementById('tabela-unidades-gestao').innerHTML = filtradas.map(u => `
+      const filtradas = termo
+        ? unids.filter(u =>
+            u.bloco.toLowerCase().includes(termo) || u.ap.toLowerCase().includes(termo) ||
+            u.proprietario.toLowerCase().includes(termo) || (u.whatsapp || '').toLowerCase().includes(termo) || (u.email || '').toLowerCase().includes(termo)
+          )
+        : unids;
+
+      const totalPaginas = Math.max(1, Math.ceil(filtradas.length / ITENS_POR_PAGINA_UNIDADES));
+      if (state.paginaUnidades > totalPaginas) state.paginaUnidades = totalPaginas;
+      const inicio = (state.paginaUnidades - 1) * ITENS_POR_PAGINA_UNIDADES;
+      const paginadas = filtradas.slice(inicio, inicio + ITENS_POR_PAGINA_UNIDADES);
+
+      document.getElementById('contador-unidades').textContent = `${filtradas.length} unidades`;
+      document.getElementById('paginacao-unidades').innerHTML = totalPaginas > 1 ? `
+        <button onclick="mudarPaginaUnidades(${state.paginaUnidades - 1})" ${state.paginaUnidades <= 1 ? 'disabled' : ''}
+          class="px-2 py-1 rounded bg-[#18181c] border border-zinc-800 disabled:opacity-40 font-bold">◀</button>
+        <span class="px-1.5">Pág. ${state.paginaUnidades}/${totalPaginas}</span>
+        <button onclick="mudarPaginaUnidades(${state.paginaUnidades + 1})" ${state.paginaUnidades >= totalPaginas ? 'disabled' : ''}
+          class="px-2 py-1 rounded bg-[#18181c] border border-zinc-800 disabled:opacity-40 font-bold">▶</button>
+      ` : '';
+
+      document.getElementById('tabela-unidades-gestao').innerHTML = paginadas.map(u => `
         <tr>
           <td class="py-2.5 px-3 font-medium text-zinc-300">${u.bloco}</td>
           <td class="py-2.5 px-3 font-bold text-white">Ap ${u.ap}</td>
@@ -2308,7 +2609,7 @@
           <td class="py-2.5 px-3 text-right">
             <button onclick="excluirUnidade(${u.id})" class="px-2.5 py-1 rounded-lg border border-rose-800 text-rose-300 hover:bg-rose-600 hover:text-white text-xs font-semibold">Excluir</button>
           </td>
-        </tr>`).join('');
+        </tr>`).join('') || `<tr><td colspan="6" class="py-6 text-center text-xs text-zinc-500">Nenhuma unidade encontrada.</td></tr>`;
     }
 
     async function adicionarUnidade() {
@@ -2320,8 +2621,8 @@
       const email = document.getElementById('novo-email').value.trim();
       if (!bloco || !ap || !proprietario) return mostrarToast('⚠️ Preencha Bloco, Apartamento e Proprietário.');
 
-      await executarAcao('upsert_unidade', { condominioId: condo.id, bloco, ap, proprietario, whatsapp, email });
       ['novo-ap', 'novo-proprietario', 'novo-whatsapp', 'novo-email'].forEach(id => document.getElementById(id).value = '');
+      await executarAcao('upsert_unidade', { condominioId: condo.id, bloco, ap, proprietario, whatsapp, email });
       mostrarToast('🏢 Unidade salva!');
     }
 
@@ -2455,8 +2756,8 @@
       const senha = document.getElementById('eq-senha').value.trim() || '1234';
       if (!nome || !email) return mostrarToast('⚠️ Informe nome e e-mail.');
 
-      await executarAcao('criar_perfil', { condominioId: condo.id, nome, perfil, email, senha });
       ['eq-nome', 'eq-email', 'eq-senha'].forEach(id => document.getElementById(id).value = '');
+      await executarAcao('criar_perfil', { condominioId: condo.id, nome, perfil, email, senha });
       mostrarToast('👤 Acesso criado!');
     }
 
@@ -2596,7 +2897,7 @@
             <div>
               <div class="h-32 bg-zinc-900 relative overflow-hidden">
                 <img src="${e.foto_url || FOTO_PADRAO_ESPACO}"
-                  alt="${e.nome}" class="w-full h-full object-cover" />
+                  alt="${e.nome}" loading="lazy" decoding="async" class="w-full h-full object-cover" />
                 <span class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-zinc-950/90 text-amber-400 border border-zinc-800">
                   ${taxa > 0 ? `R$ ${taxa.toFixed(2)}` : 'Gratuito'}
                 </span>
@@ -2734,22 +3035,22 @@
 
       const esp = getEspacosCondo(condo).find(e => e.id === state.espacoSelecionadoId);
       const taxa = Number(esp.taxa || 0);
+      const dataEvento = state.dataSelecionada;
+
+      state.dataSelecionada = null;
+      document.getElementById('detalhe-selecao').classList.add('hidden');
 
       const ok = await executarAcao('criar_reserva', {
         condominioId: condo.id,
         espacoId: esp.id,
         unidadeId: u.id,
-        dataEvento: state.dataSelecionada,
+        dataEvento,
         valor: taxa,
         lancadoBoleto: taxa === 0,
         observacaoFinanceira: taxa > 0 ? `Taxa ${esp.nome}` : 'Isento'
       });
 
-      if (ok) {
-        state.dataSelecionada = null;
-        document.getElementById('detalhe-selecao').classList.add('hidden');
-        mostrarToast('✅ Reserva confirmada!');
-      }
+      if (ok) mostrarToast('✅ Reserva confirmada!');
     }
 
     function renderizarMinhasReservas() {

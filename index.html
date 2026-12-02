@@ -3,57 +3,66 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vale Verde Clube 2 — Sistema de Reservas</title>
+  <title>Gestão de Condomínios — Reservas & Controle</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; }
-    @media print {
-      .no-print { display: none !important; }
-    }
+    @media print { .no-print { display: none !important; } }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
-  <!-- Barra Superior de Navegação -->
-  <header class="bg-emerald-900 text-white shadow-md no-print">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+  <!-- Barra Superior -->
+  <header class="bg-emerald-950 text-white shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-lg bg-emerald-600 flex items-center justify-center font-bold text-lg shadow">VV</div>
+        <div class="w-10 h-10 rounded-lg bg-emerald-600 flex items-center justify-center font-bold text-base shadow" id="sigla-condo">VV</div>
         <div>
-          <h1 class="font-bold text-base sm:text-lg leading-tight">Vale Verde Clube 2</h1>
-          <p class="text-xs text-emerald-200" id="subtitulo-header">5 Blocos • 180 Apartamentos • Salão & Churrasqueiras</p>
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="sel-condominio-ativo" onchange="trocarCondominio(this.value)"
+              class="bg-emerald-900 border border-emerald-700 text-white font-bold text-sm sm:text-base rounded-lg px-2.5 py-1 outline-none focus:ring-2 focus:ring-emerald-400">
+            </select>
+            <span id="badge-conexao" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 font-semibold">
+              ⏳ Conectando...
+            </span>
+          </div>
+          <p class="text-xs text-emerald-200 mt-0.5" id="subtitulo-header">Carregando estrutura...</p>
         </div>
       </div>
 
-      <!-- Alternador de Perfil para Teste -->
-      <div class="flex items-center gap-2 bg-emerald-950/60 p-1 rounded-lg border border-emerald-700">
+      <!-- Alternador dos 4 Perfis -->
+      <div class="flex flex-wrap items-center gap-1.5 bg-emerald-900/70 p-1 rounded-xl border border-emerald-800">
         <button onclick="mudarModo('morador')" id="btn-modo-morador"
-          class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition bg-emerald-500 text-white shadow">
-          📱 Visão Condômino (QR/WhatsApp)
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-500 text-white shadow">
+          📱 Condômino
+        </button>
+        <button onclick="mudarModo('coordenacao')" id="btn-modo-coordenacao"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-emerald-200 hover:text-white">
+          🔑 Coordenação / Portaria
         </button>
         <button onclick="mudarModo('gestao')" id="btn-modo-gestao"
-          class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-emerald-200 hover:text-white">
-          🛡️ Painel Gestão (Síndico/Admin)
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-emerald-200 hover:text-white">
+          🛡️ Gestão Condomínio
+        </button>
+        <button onclick="mudarModo('superadmin')" id="btn-modo-superadmin"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-emerald-200 hover:text-white">
+          🌐 Condomínios & Perfis
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 py-6">
+  <main class="max-w-7xl mx-auto px-4 py-6">
 
-    <!-- ===================================================================== -->
-    <!-- MODO 1: VISÃO DO CONDÔMINO (VALIDAÇÃO POR E-MAIL OU WHATSAPP)         -->
-    <!-- ===================================================================== -->
+    <!-- MODO 1: CONDÔMINO -->
     <section id="tela-morador">
-
-      <!-- Etapa 1: Identificação e Envio de Token por E-mail ou WhatsApp -->
       <div id="card-login-morador" class="max-w-md mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mt-4">
         <div class="text-center mb-5">
           <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold mb-2">
             Acesso Seguro • Verificação em 2 Etapas
           </span>
-          <h2 class="text-xl font-bold text-slate-900">Identifique sua Unidade</h2>
+          <h2 class="text-xl font-bold text-slate-900" id="login-nome-condo">Identifique sua Unidade</h2>
           <p class="text-sm text-slate-500 mt-1">Selecione seu bloco e apartamento para receber o código de acesso.</p>
         </div>
 
@@ -62,14 +71,12 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Bloco</label>
               <select id="sel-bloco" onchange="atualizarSelectApartamentos()"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-              </select>
+                class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></select>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Apartamento</label>
               <select id="sel-ap" onchange="mostrarProprietarioPreview()"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
-              </select>
+                class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></select>
             </div>
           </div>
 
@@ -82,7 +89,6 @@
             </div>
           </div>
 
-          <!-- Escolha do Canal de Validação -->
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Receber código de validação por:</label>
             <div class="grid grid-cols-2 gap-2.5">
@@ -97,24 +103,18 @@
             </div>
           </div>
 
-          <!-- Botão Enviar Código -->
-          <button type="button" onclick="enviarCodigoValidacao()" id="btn-enviar-codigo"
+          <button type="button" onclick="enviarCodigoValidacao()"
             class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-sm transition shadow-sm">
             Enviar Código de Verificação
           </button>
 
-          <!-- Box do Código Recebido (Abre após solicitar o envio) -->
           <div id="box-codigo-validacao" class="hidden pt-3 border-t border-slate-200 space-y-3">
-            <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 text-xs text-emerald-900" id="aviso-envio-token">
-              Código enviado!
-            </div>
-
+            <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 text-xs text-emerald-900" id="aviso-envio-token"></div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Digite o código de 6 dígitos recebido</label>
               <input type="text" id="input-token-acesso" maxlength="6" placeholder="000000"
                 class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-center text-base font-mono font-bold tracking-[0.35em] focus:ring-2 focus:ring-emerald-500 outline-none" />
             </div>
-
             <button type="button" onclick="validarCodigoEEntrar()"
               class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl transition shadow-sm">
               Validar Código e Acessar Agenda
@@ -123,15 +123,11 @@
         </div>
       </div>
 
-      <!-- Etapa 2: Área Logada do Condômino -->
+      <!-- Área Logada do Condômino -->
       <div id="area-logada-morador" class="hidden space-y-6">
-
-        <!-- Cabeçalho da Unidade Conectada -->
         <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-xs" id="badge-unidade">
-              B1-101
-            </div>
+            <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-xs" id="badge-unidade">B1-101</div>
             <div>
               <p class="text-xs text-slate-500">Unidade Validada</p>
               <h2 class="font-bold text-slate-900" id="lbl-morador-nome">—</h2>
@@ -144,15 +140,16 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-          <!-- Coluna Esquerda/Central: Escolha do Espaço + Calendário -->
           <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
             <h3 class="font-bold text-slate-900 mb-3">1. Escolha o Espaço</h3>
-
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" id="lista-espacos-cards"></div>
 
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-bold text-slate-900">2. Selecione a Data (<span id="titulo-mes-calendario">Novembro 2026</span>)</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <button onclick="navegarMes(-1)" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-bold">◀</button>
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base capitalize" id="titulo-mes-calendario">—</h3>
+                <button onclick="navegarMes(1)" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-bold">▶</button>
+              </div>
               <div class="flex items-center gap-3 text-xs">
                 <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Livre</span>
                 <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Ocupado</span>
@@ -162,51 +159,34 @@
             <div class="grid grid-cols-7 text-center text-xs font-semibold text-slate-400 mb-2">
               <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
             </div>
-
             <div id="grid-calendario" class="grid grid-cols-7 gap-1.5"></div>
           </div>
 
-          <!-- Coluna Direita: Resumo da Reserva & Minhas Reservas -->
           <div class="space-y-6">
-
-            <div id="box-confirmar-reserva" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
               <h3 class="font-bold text-slate-900 mb-1">Resumo da Solicitação</h3>
               <p class="text-xs text-slate-500 mb-4">Clique em um dia livre no calendário ao lado.</p>
 
               <div id="detalhe-selecao" class="hidden space-y-4">
                 <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2 text-sm">
-                  <div class="flex justify-between">
-                    <span class="text-slate-500">Espaço:</span>
-                    <span class="font-semibold text-slate-900" id="res-espaco">—</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-500">Capacidade Máx.:</span>
-                    <span class="font-semibold text-slate-900" id="res-capacidade">—</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-500">Data:</span>
-                    <span class="font-semibold text-slate-900" id="res-data">—</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-500">Unidade:</span>
-                    <span class="font-semibold text-slate-900" id="res-unidade">—</span>
-                  </div>
+                  <div class="flex justify-between"><span class="text-slate-500">Espaço:</span><span class="font-semibold text-slate-900" id="res-espaco">—</span></div>
+                  <div class="flex justify-between"><span class="text-slate-500">Capacidade Máx.:</span><span class="font-semibold text-slate-900" id="res-capacidade">—</span></div>
+                  <div class="flex justify-between"><span class="text-slate-500">Data:</span><span class="font-semibold text-slate-900" id="res-data">—</span></div>
+                  <div class="flex justify-between"><span class="text-slate-500">Unidade:</span><span class="font-semibold text-slate-900" id="res-unidade">—</span></div>
                   <div class="flex justify-between pt-2 border-t border-slate-200">
                     <span class="text-slate-600 font-medium">Lançamento Condomínio:</span>
-                    <span class="font-bold text-emerald-700" id="res-valor">R$ 150,00</span>
+                    <span class="font-bold text-emerald-700" id="res-valor">—</span>
                   </div>
                 </div>
 
                 <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900">
-                  <strong>Regra de Cancelamento:</strong> Cancelamentos gratuitos devem ser feitos com pelo menos
-                  <strong id="res-prazo-cancelamento">7 dias</strong> de antecedência. Após esse prazo, o valor será mantido no boleto.
+                  <strong>Regra de Cancelamento:</strong> Cancelamentos gratuitos com pelo menos
+                  <strong id="res-prazo-cancelamento">7 dias</strong> de antecedência. Após esse prazo, a taxa será mantida no boleto.
                 </div>
 
                 <label class="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
                   <input type="checkbox" id="chk-termo" class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500" />
-                  <span>
-                    Autorizo o lançamento da taxa no boleto do condomínio da minha unidade e concordo com o regulamento interno.
-                  </span>
+                  <span>Autorizo o lançamento da taxa no boleto do condomínio e concordo com o regulamento interno.</span>
                 </label>
 
                 <button onclick="confirmarReserva()"
@@ -220,76 +200,82 @@
               <h3 class="font-bold text-slate-900 mb-3">Minhas Reservas</h3>
               <div id="lista-minhas-reservas" class="space-y-3"></div>
             </div>
-
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- MODO 2: PAINEL DE GESTÃO (ADMINISTRADOR, SÍNDICO E SUBSÍNDICO)        -->
-    <!-- ===================================================================== -->
-    <section id="tela-gestao" class="hidden space-y-6">
+    <!-- MODO 2: COORDENAÇÃO / PORTARIA -->
+    <section id="tela-coordenacao" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-blue-700">Operação & Controle de Acesso</span>
+        <h2 class="text-lg font-bold text-slate-900">Agenda da Coordenação / Portaria — <span id="coord-nome-condo">—</span></h2>
+        <p class="text-xs text-slate-500">Acompanhe reservas confirmadas, controle a entrega de chaves e registre observações de vistoria.</p>
+      </div>
 
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+              <th class="py-3 px-3">Data</th>
+              <th class="py-3 px-3">Espaço</th>
+              <th class="py-3 px-3">Unidade / Morador</th>
+              <th class="py-3 px-3">Chaves / Vistoria</th>
+              <th class="py-3 px-3">Observação da Portaria</th>
+              <th class="py-3 px-3 text-right">Salvar</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-coordenacao" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MODO 3: GESTÃO DO CONDOMÍNIO -->
+    <section id="tela-gestao" class="hidden space-y-6">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Administração Vale Verde Clube 2</span>
-          <h2 class="text-lg font-bold text-slate-900">Painel de Controle de Reservas, Prazos & Lançamentos ($)</h2>
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700" id="gestao-nome-condo">Administração</span>
+          <h2 class="text-lg font-bold text-slate-900">Painel de Gestão: Financeiro ($), Prazos, Unidades & QR Code</h2>
         </div>
         <div class="flex items-center gap-2">
           <label class="text-xs font-semibold text-slate-600">Perfil Ativo:</label>
-          <select id="sel-perfil-gestor"
-            class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-slate-50">
+          <select id="sel-perfil-gestor" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-slate-50">
             <option value="Síndico">Síndico</option>
             <option value="Subsíndico">Subsíndico</option>
-            <option value="Administrador">Administrador</option>
+            <option value="Administradora">Administradora</option>
           </select>
         </div>
       </div>
 
-      <!-- Abas Internas do Painel de Gestão -->
       <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-2 no-print">
-        <button onclick="mudarAbaGestao('financeiro')" id="tab-financeiro"
-          class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white">
-          💰 Lançamentos no Condomínio ($) & Reservas
-        </button>
-        <button onclick="mudarAbaGestao('prazos')" id="tab-prazos"
-          class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">
-          ⏱️ Prazos de Cancelamento & Taxas
-        </button>
-        <button onclick="mudarAbaGestao('unidades')" id="tab-unidades"
-          class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">
-          🏢 Blocos, Apartamentos & Contatos
-        </button>
-        <button onclick="mudarAbaGestao('qrcode')" id="tab-qrcode"
-          class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">
-          📲 QR Code Portaria & WhatsApp
-        </button>
+        <button onclick="mudarAbaGestao('financeiro')" id="tab-financeiro" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white">💰 Financeiro ($) & Reservas</button>
+        <button onclick="mudarAbaGestao('prazos')" id="tab-prazos" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">⏱️ Prazos & Taxas</button>
+        <button onclick="mudarAbaGestao('unidades')" id="tab-unidades" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">🏢 Blocos, Apartamentos & CSV</button>
+        <button onclick="mudarAbaGestao('qrcode')" id="tab-qrcode" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">📲 QR Code & WhatsApp</button>
       </div>
 
-      <!-- ABA 1: LANÇAMENTOS FINANCEIROS ($) E RESERVAS -->
+      <!-- ABA 1: FINANCEIRO -->
       <div id="conteudo-financeiro" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 class="font-bold text-slate-900">Relatório de Reservas e Lançamentos no Boleto</h3>
-            <p class="text-xs text-slate-500">Taxas do Salão de Festas e eventuais multas por cancelamento fora do prazo.</p>
+            <p class="text-xs text-slate-500">Taxas e multas por cancelamento fora do prazo do condomínio selecionado.</p>
           </div>
           <div class="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl text-right">
-            <span class="text-xs text-emerald-700 block">Total a Lançar no Condomínio</span>
+            <span class="text-xs text-emerald-700 block">Total a Lançar no Boleto</span>
             <strong class="text-lg text-emerald-900" id="total-lancar-boleto">R$ 0,00</strong>
           </div>
         </div>
-
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
-                <th class="py-3 px-3">Data Evento</th>
+                <th class="py-3 px-3">Data</th>
                 <th class="py-3 px-3">Unidade / Proprietário</th>
                 <th class="py-3 px-3">Espaço</th>
                 <th class="py-3 px-3">Status</th>
                 <th class="py-3 px-3">Valor ($)</th>
-                <th class="py-3 px-3">Boleto Condomínio</th>
+                <th class="py-3 px-3">Boleto</th>
                 <th class="py-3 px-3 text-right">Ação</th>
               </tr>
             </thead>
@@ -298,112 +284,82 @@
         </div>
       </div>
 
-      <!-- ABA 2: PRAZOS DE CANCELAMENTO & TAXAS -->
+      <!-- ABA 2: PRAZOS E TAXAS -->
       <div id="conteudo-prazos" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-6 max-w-2xl">
-        <h3 class="font-bold text-slate-900 mb-1">Regras de Prazo para Cancelamento e Valores</h3>
-        <p class="text-xs text-slate-500 mb-5">
-          Ajuste permitido para <strong>Administrador, Síndico e Subsíndico</strong>. As alterações valem imediatamente no link do morador.
-        </p>
-
+        <h3 class="font-bold text-slate-900 mb-1">Regras de Prazo e Valores</h3>
+        <p class="text-xs text-slate-500 mb-5">Configurações exclusivas deste condomínio.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
             <h4 class="font-bold text-sm text-slate-800">🎉 Salão de Festas (Até 120 pessoas)</h4>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Prazo mínimo cancelamento (dias)</label>
-              <input type="number" id="cfg-prazo-salao" min="0" max="60"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Prazo cancelamento (dias)</label>
+              <input type="number" id="cfg-prazo-salao" min="0" max="60" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Taxa lançamento condomínio (R$)</label>
-              <input type="number" id="cfg-taxa-salao" min="0" step="10"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Taxa lançamento (R$)</label>
+              <input type="number" id="cfg-taxa-salao" min="0" step="10" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
             </div>
           </div>
-
           <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
             <h4 class="font-bold text-sm text-slate-800">🔥 Churrasqueiras (Até 20 pessoas)</h4>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Prazo mínimo cancelamento (dias)</label>
-              <input type="number" id="cfg-prazo-churras" min="0" max="60"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Prazo cancelamento (dias)</label>
+              <input type="number" id="cfg-prazo-churras" min="0" max="60" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Taxa lançamento condomínio (R$)</label>
-              <input type="number" id="cfg-taxa-churras" min="0" step="10"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Taxa lançamento (R$)</label>
+              <input type="number" id="cfg-taxa-churras" min="0" step="10" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
             </div>
           </div>
         </div>
-
         <div class="mt-5 flex items-center justify-between">
-          <span id="log-alteracao-prazo" class="text-xs text-slate-500">Última atualização: Padrão do sistema</span>
-          <button onclick="salvarConfiguracoesPrazos()"
-            class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition">
-            Salvar Regras
-          </button>
+          <span id="log-alteracao-prazo" class="text-xs text-slate-500">—</span>
+          <button onclick="salvarConfiguracoesPrazos()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm">Salvar Regras</button>
         </div>
       </div>
 
-      <!-- ABA 3: GERENCIAMENTO DE BLOCOS, APARTAMENTOS E CONTATOS -->
+      <!-- ABA 3: UNIDADES, BLOCOS E CSV -->
       <div id="conteudo-unidades" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
-
-        <!-- Formulário de Cadastro / Atualização de Unidade -->
-        <div class="pb-5 border-b border-slate-200">
-          <h3 class="font-bold text-sm text-slate-900 mb-3">Cadastrar ou Atualizar Apartamento</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Bloco</label>
-              <input type="text" id="novo-bloco" placeholder="Ex: Bloco 1" value="Bloco 1"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 pb-5 border-b border-slate-200">
+          <div class="lg:col-span-2">
+            <h3 class="font-bold text-sm text-slate-900 mb-3">Cadastrar ou Atualizar Apartamento</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+              <input type="text" id="novo-bloco" placeholder="Bloco 1" value="Bloco 1" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <input type="text" id="novo-ap" placeholder="Ap (ex: 101)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <input type="text" id="novo-proprietario" placeholder="Proprietário" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <input type="text" id="novo-whatsapp" placeholder="WhatsApp" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <input type="email" id="novo-email" placeholder="E-mail" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Apartamento</label>
-              <input type="text" id="novo-ap" placeholder="Ex: 904"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Proprietário</label>
-              <input type="text" id="novo-proprietario" placeholder="Nome completo"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp</label>
-              <input type="text" id="novo-whatsapp" placeholder="(82) 99999-0000"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">E-mail</label>
-              <input type="email" id="novo-email" placeholder="morador@email.com"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <div class="mt-2.5">
+              <button onclick="adicionarUnidade()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-xs">
+                + Salvar Unidade
+              </button>
             </div>
           </div>
-          <div class="mt-3 flex justify-end">
-            <button onclick="adicionarUnidade()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm">
-              + Cadastrar / Atualizar Unidade
-            </button>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+            <h4 class="font-bold text-xs text-slate-800">📥 Importar Planilha de Moradores (CSV)</h4>
+            <p class="text-[11px] text-slate-500">Colunas separadas por <code>;</code> ou <code>,</code>: <code>Bloco;Ap;Proprietario;WhatsApp;Email</code></p>
+            <input type="file" id="input-csv-moradores" accept=".csv,.txt" onchange="importarCSV(event)"
+              class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200" />
           </div>
         </div>
 
-        <!-- Gerenciamento de Blocos (Excluir Bloco Inteiro) -->
         <div class="bg-rose-50/60 border border-rose-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-bold text-rose-900">Gerenciar Blocos Cadastrados</p>
-            <p class="text-[11px] text-rose-700">Exclua um bloco inteiro e todas as suas unidades caso não façam parte do condomínio:</p>
+            <p class="text-xs font-bold text-rose-900">Excluir Bloco Inteiro</p>
+            <p class="text-[11px] text-rose-700">Remove um bloco e todos os apartamentos dele neste condomínio:</p>
           </div>
           <div id="lista-botoes-excluir-bloco" class="flex flex-wrap gap-2"></div>
         </div>
 
-        <!-- Filtro de Busca -->
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2 flex-1 max-w-md">
-            <input type="text" id="busca-unidade" oninput="renderizarTabelaUnidades()"
-              placeholder="Buscar por bloco, apartamento (ex: 402), nome, WhatsApp ou e-mail..."
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-          </div>
-          <span class="text-xs text-slate-500 font-medium" id="contador-unidades">180 unidades cadastradas</span>
+          <input type="text" id="busca-unidade" oninput="renderizarTabelaUnidades()"
+            placeholder="Buscar bloco, apartamento, nome, WhatsApp ou e-mail..."
+            class="flex-1 max-w-md rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          <span class="text-xs text-slate-500 font-medium" id="contador-unidades">—</span>
         </div>
 
-        <!-- Tabela de Apartamentos com Botão Excluir Individual -->
         <div class="max-h-96 overflow-y-auto border border-slate-100 rounded-xl">
           <table class="w-full text-left border-collapse text-sm">
             <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
@@ -421,25 +377,16 @@
         </div>
       </div>
 
-      <!-- ABA 4: QR CODE PARA PORTARIA E LINK WHATSAPP -->
+      <!-- ABA 4: QR CODE -->
       <div id="conteudo-qrcode" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="bg-white rounded-2xl border-2 border-emerald-700 p-6 text-center shadow-sm">
-          <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mb-2">
-            VALE VERDE CLUBE 2
-          </span>
+          <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mb-2" id="qr-badge-condo">CONDOMÍNIO</span>
           <h3 class="text-xl font-bold text-slate-900">Reserve o Salão de Festas ou Churrasqueira pelo Celular</h3>
-          <p class="text-xs text-slate-500 mt-1 mb-4">Aponte a câmera do seu celular para o QR Code abaixo</p>
-
+          <p class="text-xs text-slate-500 mt-1 mb-4">Link exclusivo deste condomínio</p>
           <div class="inline-block p-3 bg-white border border-slate-200 rounded-xl shadow-inner mb-4">
-            <img id="img-qrcode-portaria"
-              src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://condominio-vale-verde-clube-2-reser.vercel.app"
-              alt="QR Code Reservas Vale Verde Clube 2" class="w-44 h-44 mx-auto" />
+            <img id="img-qrcode-portaria" src="" alt="QR Code" class="w-44 h-44 mx-auto" />
           </div>
-
-          <p id="url-placa-portaria" class="text-xs font-mono text-slate-600 bg-slate-100 py-1.5 px-3 rounded-lg mb-4">
-            https://condominio-vale-verde-clube-2-reser.vercel.app
-          </p>
-
+          <p id="url-placa-portaria" class="text-xs font-mono text-slate-600 bg-slate-100 py-1.5 px-3 rounded-lg mb-4 break-all"></p>
           <button onclick="window.print()" class="no-print bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-lg">
             🖨️ Imprimir Placa para Portaria
           </button>
@@ -448,253 +395,390 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
           <div>
             <h3 class="font-bold text-slate-900 mb-1">Texto para Grupos de WhatsApp</h3>
-            <p class="text-xs text-slate-500 mb-3">Copie e fixe na descrição do grupo oficial dos moradores:</p>
-            <textarea id="texto-whatsapp" rows="8" readonly
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 leading-relaxed">🏡 *VALE VERDE CLUBE 2 — RESERVAS ONLINE*
-
-Olá, vizinhos! Agora os agendamentos do *Salão de Festas* (até 120 pessoas) e das *Churrasqueiras* (até 20 pessoas) são feitos diretamente pelo link abaixo ou pelo QR Code na portaria:
-
-🔗 https://condominio-vale-verde-clube-2-reser.vercel.app
-
-✅ Selecione seu Bloco e Apartamento
-✅ Valide seu acesso com código rápido no WhatsApp ou E-mail
-✅ Consulte o calendário em tempo real e regras
-
-_Administração Vale Verde Clube 2_</textarea>
+            <p class="text-xs text-slate-500 mb-3">Já formatado com o link direto deste condomínio:</p>
+            <textarea id="texto-whatsapp" rows="9" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 leading-relaxed"></textarea>
           </div>
-          <button onclick="copiarTextoWhatsapp()"
-            class="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+          <button onclick="copiarTextoWhatsapp()" class="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm">
             📋 Copiar Mensagem para WhatsApp
           </button>
         </div>
       </div>
+    </section>
 
+    <!-- MODO 4: CENTRAL SUPER ADMIN (CONDOMÍNIOS + PERFIS) -->
+    <section id="tela-superadmin" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Cadastro de Novos Condomínios -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div>
+            <span class="text-xs font-bold uppercase text-emerald-700">Central Multi-Condomínios</span>
+            <h2 class="text-lg font-bold text-slate-900">Cadastrar Novo Condomínio</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nome do Condomínio</label>
+              <input type="text" id="sa-condo-nome" placeholder="Ex: Residencial Jardim das Palmeiras"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Cidade / UF</label>
+              <input type="text" id="sa-condo-cidade" placeholder="Ex: Maceió - AL"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Taxa Salão Padrão (R$)</label>
+              <input type="number" id="sa-condo-taxa" value="150"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Qtd. Blocos (gerar auto)</label>
+              <input type="number" id="sa-condo-blocos" value="2" min="0" max="20"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Andares</label>
+                <input type="number" id="sa-condo-andares" value="4" min="0" max="30"
+                  class="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Aps/Andar</label>
+                <input type="number" id="sa-condo-aps" value="4" min="0" max="12"
+                  class="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <button onclick="cadastrarCondominio()"
+            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm">
+            + Cadastrar Condomínio na Plataforma
+          </button>
+
+          <div class="pt-3 border-t border-slate-200 space-y-2">
+            <h3 class="text-xs font-bold uppercase text-slate-500">Condomínios Ativos</h3>
+            <div id="lista-condominios-sa" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Cadastro de Perfis -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div>
+            <span class="text-xs font-bold uppercase text-blue-700">Controle de Pessoas & Permissões</span>
+            <h2 class="text-lg font-bold text-slate-900">Cadastrar Perfis de Acesso</h2>
+            <p class="text-xs text-slate-500">Vincule síndicos, gestores, coordenadores ou porteiros a cada condomínio.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Condomínio</label>
+              <select id="sa-perfil-condo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo de Perfil</label>
+              <select id="sa-perfil-tipo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <option value="Gestão (Síndico/Admin)">Gestão (Síndico/Admin)</option>
+                <option value="Coordenação / Portaria">Coordenação / Portaria</option>
+                <option value="Conselho / Condomínio">Conselho / Condomínio</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nome Completo</label>
+              <input type="text" id="sa-perfil-nome" placeholder="Ex: Maria Souza"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp</label>
+              <input type="text" id="sa-perfil-whatsapp" placeholder="(82) 99999-0000"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">E-mail</label>
+              <input type="email" id="sa-perfil-email" placeholder="gestor@condominio.com"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <button onclick="cadastrarPerfil()"
+            class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-sm">
+            + Vincular Perfil ao Condomínio
+          </button>
+
+          <div class="pt-3 border-t border-slate-200 space-y-2">
+            <h3 class="text-xs font-bold uppercase text-slate-500">Pessoas / Perfis Cadastrados</h3>
+            <div id="lista-perfis-sa" class="space-y-2 max-h-72 overflow-y-auto"></div>
+          </div>
+        </div>
+
+      </div>
     </section>
   </main>
 
-  <!-- Toast de Notificação -->
   <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg hidden z-50"></div>
 
   <script>
-    // =========================================================================
-    // GERADOR DOS 5 BLOCOS E 180 APARTAMENTOS DO VALE VERDE CLUBE 2
-    // =========================================================================
-    function gerarUnidadesIniciais() {
-      const nomesExemplo = [
-        'Carlos Eduardo Silva', 'Mariana Costa Lima', 'Roberto Almeida Santos', 'Fernanda Oliveira Souza',
-        'João Pedro Nascimento', 'Patrícia Gomes Rocha', 'Lucas Mendes Ferreira', 'Juliana Alves Pereira',
-        'Marcos Vinícius Barbosa', 'Camila Ribeiro Martins', 'Rafael Araújo Correia', 'Beatriz Monteiro Dias'
-      ];
-      const lista = [];
-      let idCounter = 1;
+    const STORAGE_KEY = 'gestao_condominios_v2_local';
+    const URL_BASE_OFICIAL = 'https://condominio-vale-verde-clube-2-reser.vercel.app';
+    const ESPACOS_PADRAO = [
+      { id: 'salao', nome: 'Salão de Festas', tipo: 'salao', capacidade: 120, icone: '🎉' },
+      { id: 'churras1', nome: 'Churrasqueira 01', tipo: 'churrasqueira', capacidade: 20, icone: '🔥' },
+      { id: 'churras2', nome: 'Churrasqueira 02', tipo: 'churrasqueira', capacidade: 20, icone: '🥩' }
+    ];
 
-      for (let bloco = 1; bloco <= 5; bloco++) {
-        for (let andar = 1; andar <= 9; andar++) {
-          for (let finalAp = 1; finalAp <= 4; finalAp++) {
-            const numeroAp = `${andar}0${finalAp}`;
-            const nome = nomesExemplo[(idCounter - 1) % nomesExemplo.length];
-            const primeiroNome = nome.split(' ')[0].toLowerCase();
-            lista.push({
-              id: idCounter,
-              bloco: `Bloco ${bloco}`,
-              ap: numeroAp,
-              proprietario: `${nome} (B${bloco}-${numeroAp})`,
-              whatsapp: `(82) 99${String(100 + idCounter).slice(-3)}-${String(4000 + idCounter).slice(-4)}`,
-              email: `${primeiroNome}.b${bloco}ap${numeroAp}@email.com`,
-              adimplente: idCounter % 25 !== 0
-            });
-            idCounter++;
-          }
-        }
-      }
-      return lista;
-    }
-
+    const hoje = new Date();
     const state = {
-      config: {
-        prazoCancelamentoSalao: 7,
-        prazoCancelamentoChurrasqueira: 2,
-        taxaSalao: 150.00,
-        taxaChurrasqueira: 0.00
-      },
-      unidades: gerarUnidadesIniciais(),
-      espacos: [
-        { id: 'salao', nome: 'Salão de Festas', tipo: 'salao', capacidade: 120, icone: '🎉' },
-        { id: 'churras1', nome: 'Churrasqueira 01', tipo: 'churrasqueira', capacidade: 20, icone: '🔥' },
-        { id: 'churras2', nome: 'Churrasqueira 02', tipo: 'churrasqueira', capacidade: 20, icone: '🥩' }
-      ],
-      reservas: [
-        {
-          id: 101,
-          espacoId: 'salao',
-          unidadeId: 2,
-          dia: 21,
-          status: 'confirmada',
-          valor: 150.00,
-          lancadoBoleto: false,
-          observacaoFinanceira: 'Taxa Salão de Festas'
-        },
-        {
-          id: 102,
-          espacoId: 'salao',
-          unidadeId: 1,
-          dia: 28,
-          status: 'confirmada',
-          valor: 150.00,
-          lancadoBoleto: false,
-          observacaoFinanceira: 'Taxa Salão de Festas'
-        },
-        {
-          id: 103,
-          espacoId: 'churras1',
-          unidadeId: 37,
-          dia: 22,
-          status: 'confirmada',
-          valor: 0.00,
-          lancadoBoleto: true,
-          observacaoFinanceira: 'Isento'
-        }
-      ],
+      cloudMode: false,
+      condominios: [],
+      perfis: [],
+      unidades: [],
+      reservas: [],
+      condominioAtivoId: null,
+      modoAtivo: 'morador',
       canalValidacao: 'whatsapp',
       tokenGerado: null,
       unidadePendenteValidacaoId: null,
-      unidadeLogada: null,
+      unidadeLogadaId: null,
       espacoSelecionadoId: 'salao',
-      diaSelecionado: null
+      mesCalendario: hoje.getMonth(),
+      anoCalendario: hoje.getFullYear(),
+      dataSelecionada: null
     };
-
-    const DIA_ATUAL_SIMULADO = 19;
 
     function mostrarToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 4500);
+      setTimeout(() => t.classList.add('hidden'), 4200);
     }
 
-    function mascararWhatsapp(tel) {
-      if (!tel) return 'Não cadastrado';
-      return tel.replace(/(\(\d{2}\)\s*\d)\d{4}(-\d{4})/, '$1****$2');
+    function gerarSeedLocal() {
+      const nomes = [
+        'Carlos Eduardo Silva', 'Mariana Costa Lima', 'Roberto Almeida Santos', 'Fernanda Oliveira Souza',
+        'João Pedro Nascimento', 'Patrícia Gomes Rocha', 'Lucas Mendes Ferreira', 'Juliana Alves Pereira'
+      ];
+      const unidades = [];
+      let id = 1;
+      for (let b = 1; b <= 5; b++) {
+        for (let a = 1; a <= 9; a++) {
+          for (let f = 1; f <= 4; f++) {
+            const ap = `${a}0${f}`;
+            const nome = nomes[(id - 1) % nomes.length];
+            unidades.push({
+              id, condominio_id: 1, bloco: `Bloco ${b}`, ap,
+              proprietario: `${nome} (B${b}-${ap})`,
+              whatsapp: `(82) 99${String(100 + id).slice(-3)}-${String(4000 + id).slice(-4)}`,
+              email: `${nome.split(' ')[0].toLowerCase()}.b${b}ap${ap}@email.com`,
+              adimplente: id % 25 !== 0
+            });
+            id++;
+          }
+        }
+      }
+      return {
+        condominios: [{
+          id: 1, slug: 'vale-verde-clube-2', nome: 'Vale Verde Clube 2', cidade: 'Maceió - AL',
+          prazo_salao: 7, prazo_churras: 2, taxa_salao: 150, taxa_churras: 0, atualizado_por: 'Padrão do sistema'
+        }],
+        perfis: [
+          { id: 1, condominio_id: 1, nome: 'Administração Geral', perfil: 'Gestão (Síndico/Admin)', email: 'sindico@valeverde2.com', whatsapp: '(82) 99999-0001', ativo: true },
+          { id: 2, condominio_id: 1, nome: 'Portaria Principal', perfil: 'Coordenação / Portaria', email: 'portaria@valeverde2.com', whatsapp: '(82) 99999-0002', ativo: true }
+        ],
+        unidades,
+        reservas: []
+      };
     }
 
-    function mascararEmail(email) {
-      if (!email || !email.includes('@')) return 'Não cadastrado';
-      const [user, dom] = email.split('@');
-      return `${user.slice(0, 2)}****@${dom}`;
+    function salvarLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        condominios: state.condominios,
+        perfis: state.perfis,
+        unidades: state.unidades,
+        reservas: state.reservas
+      }));
     }
 
-    function atualizarResumoHeader() {
-      const blocosUnicos = [...new Set(state.unidades.map(u => u.bloco))];
-      document.getElementById('subtitulo-header').textContent =
-        `${blocosUnicos.length} Blocos • ${state.unidades.length} Apartamentos • Salão & Churrasqueiras`;
+    async function carregarDados() {
+      try {
+        const resp = await fetch('/api/db');
+        if (!resp.ok) throw new Error('Offline');
+        const data = await resp.json();
+        state.cloudMode = true;
+        state.condominios = data.condominios;
+        state.perfis = data.perfis;
+        state.unidades = data.unidades;
+        state.reservas = data.reservas;
+        document.getElementById('badge-conexao').textContent = '☁️ Nuvem PostgreSQL';
+        document.getElementById('badge-conexao').className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-semibold';
+      } catch {
+        state.cloudMode = false;
+        const salvo = localStorage.getItem(STORAGE_KEY);
+        const data = salvo ? JSON.parse(salvo) : gerarSeedLocal();
+        state.condominios = data.condominios;
+        state.perfis = data.perfis;
+        state.unidades = data.unidades;
+        state.reservas = data.reservas;
+        salvarLocal();
+        document.getElementById('badge-conexao').textContent = '💾 Modo Local (Conecte o Neon na Vercel)';
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const slugUrl = params.get('condo');
+      if (!state.condominioAtivoId) {
+        const encontrado = slugUrl ? state.condominios.find(c => c.slug === slugUrl) : state.condominios[0];
+        state.condominioAtivoId = encontrado ? encontrado.id : (state.condominios[0]?.id || null);
+      } else if (!state.condominios.some(c => c.id === state.condominioAtivoId)) {
+        state.condominioAtivoId = state.condominios[0]?.id || null;
+      }
+
+      renderizarTudo();
+    }
+
+    async function executarAcao(action, payload, localFn) {
+      if (state.cloudMode) {
+        const resp = await fetch('/api/db', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, payload })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          mostrarToast(`❌ ${data.error || 'Erro ao salvar na nuvem.'}`);
+          return false;
+        }
+        await carregarDados();
+        return true;
+      } else {
+        const ok = localFn();
+        if (ok !== false) {
+          salvarLocal();
+          renderizarTudo();
+        }
+        return ok !== false;
+      }
+    }
+
+    function getCondoAtivo() { return state.condominios.find(c => c.id === Number(state.condominioAtivoId)); }
+    function getUnidadesCondo() { return state.unidades.filter(u => u.condominio_id === Number(state.condominioAtivoId)); }
+    function getReservasCondo() { return state.reservas.filter(r => r.condominio_id === Number(state.condominioAtivoId)); }
+
+    function trocarCondominio(id) {
+      state.condominioAtivoId = Number(id);
+      state.unidadeLogadaId = null;
+      state.dataSelecionada = null;
+      document.getElementById('card-login-morador').classList.remove('hidden');
+      document.getElementById('area-logada-morador').classList.add('hidden');
+      renderizarTudo();
     }
 
     function mudarModo(modo) {
-      const isMorador = modo === 'morador';
-      document.getElementById('tela-morador').classList.toggle('hidden', !isMorador);
-      document.getElementById('tela-gestao').classList.toggle('hidden', isMorador);
-
-      document.getElementById('btn-modo-morador').className = isMorador
-        ? 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition bg-emerald-500 text-white shadow'
-        : 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-emerald-200 hover:text-white';
-
-      document.getElementById('btn-modo-gestao').className = !isMorador
-        ? 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition bg-emerald-500 text-white shadow'
-        : 'px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition text-emerald-200 hover:text-white';
-
-      if (!isMorador) renderizarPainelGestao();
-      else if (state.unidadeLogada) renderizarAreaMorador();
+      state.modoAtivo = modo;
+      ['morador', 'coordenacao', 'gestao', 'superadmin'].forEach(m => {
+        document.getElementById(`tela-${m}`).classList.toggle('hidden', m !== modo);
+        document.getElementById(`btn-modo-${m}`).className = m === modo
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-500 text-white shadow'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-emerald-200 hover:text-white';
+      });
+      renderizarTudo();
     }
 
+    function renderizarTudo() {
+      const selCondo = document.getElementById('sel-condominio-ativo');
+      selCondo.innerHTML = state.condominios.map(c =>
+        `<option value="${c.id}" ${c.id === state.condominioAtivoId ? 'selected' : ''}>${c.nome}</option>`
+      ).join('');
+
+      const condo = getCondoAtivo();
+      const unids = getUnidadesCondo();
+      const blocos = [...new Set(unids.map(u => u.bloco))];
+
+      if (condo) {
+        const sigla = condo.nome.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
+        document.getElementById('sigla-condo').textContent = sigla;
+        document.getElementById('subtitulo-header').textContent =
+          `${condo.cidade ? condo.cidade + ' • ' : ''}${blocos.length} Blocos • ${unids.length} Unidades`;
+        document.getElementById('login-nome-condo').textContent = condo.nome;
+        document.getElementById('gestao-nome-condo').textContent = `Administração • ${condo.nome}`;
+        document.getElementById('coord-nome-condo').textContent = condo.nome;
+      }
+
+      popularSelectBlocos();
+      if (state.unidadeLogadaId) renderizarAreaMorador();
+      if (state.modoAtivo === 'coordenacao') renderizarCoordenacao();
+      if (state.modoAtivo === 'gestao') renderizarPainelGestao();
+      if (state.modoAtivo === 'superadmin') renderizarSuperAdmin();
+    }
+
+    // ==================== CONDÔMINO ====================
+    function mascararWhatsapp(t) { return t ? t.replace(/(\(\d{2}\)\s*\d)\d{4}(-\d{4})/, '$1****$2') : 'Não cadastrado'; }
+    function mascararEmail(e) { if (!e || !e.includes('@')) return 'Não cadastrado'; const [u, d] = e.split('@'); return `${u.slice(0, 2)}****@${d}`; }
+
     function popularSelectBlocos() {
-      const selBloco = document.getElementById('sel-bloco');
-      const blocos = [...new Set(state.unidades.map(u => u.bloco))];
-      selBloco.innerHTML = blocos.map(b => `<option value="${b}">${b}</option>`).join('');
+      const unids = getUnidadesCondo();
+      const blocos = [...new Set(unids.map(u => u.bloco))];
+      const sel = document.getElementById('sel-bloco');
+      const atual = sel.value;
+      sel.innerHTML = blocos.length
+        ? blocos.map(b => `<option value="${b}" ${b === atual ? 'selected' : ''}>${b}</option>`).join('')
+        : '<option value="">Sem blocos</option>';
       atualizarSelectApartamentos();
-      atualizarResumoHeader();
     }
 
     function atualizarSelectApartamentos() {
       const bloco = document.getElementById('sel-bloco').value;
-      const selAp = document.getElementById('sel-ap');
-      const filtradas = state.unidades.filter(u => u.bloco === bloco);
-
-      selAp.innerHTML = filtradas.map(u => `<option value="${u.id}">Ap ${u.ap}</option>`).join('');
+      const filtradas = getUnidadesCondo().filter(u => u.bloco === bloco);
+      const sel = document.getElementById('sel-ap');
+      const atual = Number(sel.value);
+      sel.innerHTML = filtradas.map(u => `<option value="${u.id}" ${u.id === atual ? 'selected' : ''}>Ap ${u.ap}</option>`).join('');
       mostrarProprietarioPreview();
     }
 
     function mostrarProprietarioPreview() {
       const id = Number(document.getElementById('sel-ap').value);
-      const u = state.unidades.find(x => x.id === id);
-      document.getElementById('preview-proprietario').textContent = u ? u.proprietario : '—';
+      const u = getUnidadesCondo().find(x => x.id === id);
+      document.getElementById('preview-proprietario').textContent = u ? u.proprietario : 'Nenhuma unidade cadastrada';
       document.getElementById('preview-whatsapp').textContent = u ? `📱 ${mascararWhatsapp(u.whatsapp)}` : '📱 —';
       document.getElementById('preview-email').textContent = u ? `✉️ ${mascararEmail(u.email)}` : '✉️ —';
-
       document.getElementById('box-codigo-validacao').classList.add('hidden');
       state.tokenGerado = null;
     }
 
     function selecionarCanalValidacao(canal) {
       state.canalValidacao = canal;
-      const isZap = canal === 'whatsapp';
-
-      document.getElementById('btn-canal-whatsapp').className = isZap
+      const zap = canal === 'whatsapp';
+      document.getElementById('btn-canal-whatsapp').className = zap
         ? 'py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5 transition'
         : 'py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold flex items-center justify-center gap-1.5 transition';
-
-      document.getElementById('btn-canal-email').className = !isZap
+      document.getElementById('btn-canal-email').className = !zap
         ? 'py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5 transition'
         : 'py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold flex items-center justify-center gap-1.5 transition';
     }
 
     function enviarCodigoValidacao() {
       const id = Number(document.getElementById('sel-ap').value);
-      const u = state.unidades.find(x => x.id === id);
-      if (!u) return;
-
-      const destino = state.canalValidacao === 'whatsapp' ? u.whatsapp : u.email;
-      if (!destino) {
-        mostrarToast(`⚠️ Esta unidade não possui ${state.canalValidacao === 'whatsapp' ? 'WhatsApp' : 'E-mail'} cadastrado.`);
-        return;
-      }
+      const u = getUnidadesCondo().find(x => x.id === id);
+      if (!u) return mostrarToast('⚠️ Selecione uma unidade válida.');
 
       const codigo = String(Math.floor(100000 + Math.random() * 900000));
       state.tokenGerado = codigo;
       state.unidadePendenteValidacaoId = u.id;
-
-      const destinoMascarado = state.canalValidacao === 'whatsapp'
-        ? mascararWhatsapp(u.whatsapp)
-        : mascararEmail(u.email);
-
-      const nomeCanal = state.canalValidacao === 'whatsapp' ? 'WhatsApp' : 'E-mail';
+      const canalNome = state.canalValidacao === 'whatsapp' ? 'WhatsApp' : 'E-mail';
+      const destino = state.canalValidacao === 'whatsapp' ? mascararWhatsapp(u.whatsapp) : mascararEmail(u.email);
 
       document.getElementById('box-codigo-validacao').classList.remove('hidden');
-      document.getElementById('aviso-envio-token').innerHTML = `
-        Código enviado via <strong>${nomeCanal}</strong> para <strong>${destinoMascarado}</strong>.<br>
-        <span class="text-[11px] text-emerald-700">(Simulação de entrega — seu código é: <strong>${codigo}</strong>)</span>
-      `;
+      document.getElementById('aviso-envio-token').innerHTML =
+        `Código enviado via <strong>${canalNome}</strong> (${destino}).<br><span class="text-[11px] text-emerald-700">Código: <strong>${codigo}</strong></span>`;
       document.getElementById('input-token-acesso').value = codigo;
-      mostrarToast(`📩 Código ${codigo} enviado para ${nomeCanal}!`);
+      mostrarToast(`📩 Código ${codigo} enviado via ${canalNome}!`);
     }
 
     function validarCodigoEEntrar() {
       const id = Number(document.getElementById('sel-ap').value);
       const digitado = document.getElementById('input-token-acesso').value.trim();
-
-      if (!state.tokenGerado || state.unidadePendenteValidacaoId !== id) {
-        mostrarToast('⚠️ Solicite o envio do código primeiro.');
-        return;
+      if (!state.tokenGerado || state.unidadePendenteValidacaoId !== id || digitado !== state.tokenGerado) {
+        return mostrarToast('❌ Código inválido.');
       }
-
-      if (digitado !== state.tokenGerado) {
-        mostrarToast('❌ Código inválido. Verifique os 6 dígitos enviados.');
-        return;
-      }
-
-      const unidade = state.unidades.find(x => x.id === id);
-      if (!unidade) return;
-
-      state.unidadeLogada = unidade;
+      state.unidadeLogadaId = id;
       state.tokenGerado = null;
       document.getElementById('card-login-morador').classList.add('hidden');
       document.getElementById('area-logada-morador').classList.remove('hidden');
@@ -702,38 +786,50 @@ _Administração Vale Verde Clube 2_</textarea>
     }
 
     function sairMorador() {
-      state.unidadeLogada = null;
-      state.diaSelecionado = null;
-      document.getElementById('box-codigo-validacao').classList.add('hidden');
+      state.unidadeLogadaId = null;
+      state.dataSelecionada = null;
       document.getElementById('card-login-morador').classList.remove('hidden');
       document.getElementById('area-logada-morador').classList.add('hidden');
     }
 
+    function navegarMes(delta) {
+      state.mesCalendario += delta;
+      if (state.mesCalendario > 11) { state.mesCalendario = 0; state.anoCalendario++; }
+      if (state.mesCalendario < 0) { state.mesCalendario = 11; state.anoCalendario--; }
+      state.dataSelecionada = null;
+      document.getElementById('detalhe-selecao').classList.add('hidden');
+      renderizarCalendario();
+    }
+
+    function formatarDataBR(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
+    function diasAteData(iso) {
+      const alvo = new Date(iso + 'T12:00:00');
+      const agora = new Date(); agora.setHours(12, 0, 0, 0);
+      return Math.ceil((alvo - agora) / (1000 * 60 * 60 * 24));
+    }
+
     function renderizarAreaMorador() {
-      const u = state.unidadeLogada;
+      const condo = getCondoAtivo();
+      const u = getUnidadesCondo().find(x => x.id === state.unidadeLogadaId);
+      if (!u || !condo) return sairMorador();
+
       document.getElementById('badge-unidade').textContent = `${u.bloco.replace('Bloco ', 'B')}-${u.ap}`;
       document.getElementById('lbl-morador-nome').textContent = u.proprietario;
-      document.getElementById('lbl-morador-unidade').textContent = `${u.bloco} • Apartamento ${u.ap}`;
+      document.getElementById('lbl-morador-unidade').textContent = `${condo.nome} • ${u.bloco} • Ap ${u.ap}`;
 
-      const containerEspacos = document.getElementById('lista-espacos-cards');
-      containerEspacos.innerHTML = state.espacos.map(e => {
+      document.getElementById('lista-espacos-cards').innerHTML = ESPACOS_PADRAO.map(e => {
         const ativo = e.id === state.espacoSelecionadoId;
-        const taxa = e.tipo === 'salao' ? state.config.taxaSalao : state.config.taxaChurrasqueira;
+        const taxa = Number(e.tipo === 'salao' ? condo.taxa_salao : condo.taxa_churras);
         return `
           <button onclick="selecionarEspaco('${e.id}')"
-            class="text-left p-3.5 rounded-xl border transition ${ativo
-              ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-500/20'
-              : 'border-slate-200 hover:border-emerald-300 bg-white'}">
+            class="text-left p-3.5 rounded-xl border transition ${ativo ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-500/20' : 'border-slate-200 hover:border-emerald-300 bg-white'}">
             <div class="flex items-center justify-between mb-1">
               <span class="text-lg">${e.icone}</span>
-              <span class="text-xs font-bold ${taxa > 0 ? 'text-emerald-700' : 'text-slate-500'}">
-                ${taxa > 0 ? `R$ ${taxa.toFixed(2)}` : 'Gratuito'}
-              </span>
+              <span class="text-xs font-bold ${taxa > 0 ? 'text-emerald-700' : 'text-slate-500'}">${taxa > 0 ? `R$ ${taxa.toFixed(2)}` : 'Gratuito'}</span>
             </div>
             <p class="font-bold text-sm text-slate-900">${e.nome}</p>
             <p class="text-xs text-slate-500">Até ${e.capacidade} pessoas</p>
-          </button>
-        `;
+          </button>`;
       }).join('');
 
       renderizarCalendario();
@@ -742,160 +838,188 @@ _Administração Vale Verde Clube 2_</textarea>
 
     function selecionarEspaco(id) {
       state.espacoSelecionadoId = id;
-      state.diaSelecionado = null;
+      state.dataSelecionada = null;
       document.getElementById('detalhe-selecao').classList.add('hidden');
       renderizarAreaMorador();
     }
 
     function renderizarCalendario() {
-      const grid = document.getElementById('grid-calendario');
-      const espacoId = state.espacoSelecionadoId;
-      let html = '';
+      const ano = state.anoCalendario;
+      const mes = state.mesCalendario;
+      const nomeMes = new Date(ano, mes, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      document.getElementById('titulo-mes-calendario').textContent = nomeMes;
 
-      for (let dia = 1; dia <= 30; dia++) {
-        const ocupado = state.reservas.some(
-          r => r.espacoId === espacoId && r.dia === dia && r.status === 'confirmada'
-        );
-        const passado = dia < DIA_ATUAL_SIMULADO;
-        const selecionado = state.diaSelecionado === dia;
+      const primeiroDiaSemana = new Date(ano, mes, 1).getDay();
+      const totalDias = new Date(ano, mes + 1, 0).getDate();
+      const reservas = getReservasCondo();
+      const hojeIso = new Date().toISOString().slice(0, 10);
+
+      let html = '';
+      for (let i = 0; i < primeiroDiaSemana; i++) html += `<div></div>`;
+
+      for (let dia = 1; dia <= totalDias; dia++) {
+        const iso = `${ano}-${String(mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+        const ocupado = reservas.some(r => r.espaco_id === state.espacoSelecionadoId && r.data_evento === iso && r.status === 'confirmada');
+        const passado = iso < hojeIso;
+        const sel = state.dataSelecionada === iso;
 
         if (passado) {
           html += `<div class="h-11 rounded-lg bg-slate-100 text-slate-400 flex items-center justify-center text-xs">${dia}</div>`;
         } else if (ocupado) {
-          html += `<div class="h-11 rounded-lg bg-rose-100 text-rose-700 font-semibold flex flex-col items-center justify-center text-xs cursor-not-allowed">
-            <span>${dia}</span><span class="text-[9px]">Ocupado</span>
-          </div>`;
+          html += `<div class="h-11 rounded-lg bg-rose-100 text-rose-700 font-semibold flex flex-col items-center justify-center text-xs"><span>${dia}</span><span class="text-[9px]">Ocupado</span></div>`;
         } else {
-          html += `<button onclick="selecionarDia(${dia})"
-            class="h-11 rounded-lg font-semibold flex flex-col items-center justify-center text-xs transition border
-            ${selecionado
-              ? 'bg-emerald-600 text-white border-emerald-700 shadow'
-              : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'}">
-            <span>${dia}</span><span class="text-[9px]">Livre</span>
-          </button>`;
+          html += `<button onclick="selecionarDia('${iso}')" class="h-11 rounded-lg font-semibold flex flex-col items-center justify-center text-xs transition border ${sel ? 'bg-emerald-600 text-white border-emerald-700 shadow' : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'}"><span>${dia}</span><span class="text-[9px]">Livre</span></button>`;
         }
       }
-      grid.innerHTML = html;
+      document.getElementById('grid-calendario').innerHTML = html;
     }
 
-    function selecionarDia(dia) {
-      state.diaSelecionado = dia;
+    function selecionarDia(iso) {
+      state.dataSelecionada = iso;
       renderizarCalendario();
-
-      const espaco = state.espacos.find(e => e.id === state.espacoSelecionadoId);
-      const u = state.unidadeLogada;
-      const isSalao = espaco.tipo === 'salao';
-      const taxa = isSalao ? state.config.taxaSalao : state.config.taxaChurrasqueira;
-      const prazo = isSalao ? state.config.prazoCancelamentoSalao : state.config.prazoCancelamentoChurrasqueira;
+      const condo = getCondoAtivo();
+      const u = getUnidadesCondo().find(x => x.id === state.unidadeLogadaId);
+      const esp = ESPACOS_PADRAO.find(e => e.id === state.espacoSelecionadoId);
+      const taxa = Number(esp.tipo === 'salao' ? condo.taxa_salao : condo.taxa_churras);
+      const prazo = Number(esp.tipo === 'salao' ? condo.prazo_salao : condo.prazo_churras);
 
       document.getElementById('detalhe-selecao').classList.remove('hidden');
-      document.getElementById('res-espaco').textContent = espaco.nome;
-      document.getElementById('res-capacidade').textContent = `Até ${espaco.capacidade} pessoas`;
-      document.getElementById('res-data').textContent = `${String(dia).padStart(2, '0')}/11/2026`;
+      document.getElementById('res-espaco').textContent = esp.nome;
+      document.getElementById('res-capacidade').textContent = `Até ${esp.capacidade} pessoas`;
+      document.getElementById('res-data').textContent = formatarDataBR(iso);
       document.getElementById('res-unidade').textContent = `${u.bloco} - Ap ${u.ap}`;
       document.getElementById('res-valor').textContent = taxa > 0 ? `R$ ${taxa.toFixed(2)} (no boleto)` : 'Sem custo';
       document.getElementById('res-prazo-cancelamento').textContent = `${prazo} dias`;
       document.getElementById('chk-termo').checked = false;
     }
 
-    function confirmarReserva() {
-      const u = state.unidadeLogada;
-      if (!u.adimplente) {
-        mostrarToast('❌ Unidade com pendência financeira. Procure a administração.');
-        return;
-      }
-      if (!document.getElementById('chk-termo').checked) {
-        mostrarToast('⚠️ Marque a caixa aceitando o regulamento e o lançamento.');
-        return;
-      }
+    async function confirmarReserva() {
+      const condo = getCondoAtivo();
+      const u = getUnidadesCondo().find(x => x.id === state.unidadeLogadaId);
+      if (!u.adimplente) return mostrarToast('❌ Unidade com pendência financeira. Procure a administração.');
+      if (!document.getElementById('chk-termo').checked) return mostrarToast('⚠️ Aceite o termo antes de confirmar.');
 
-      const espaco = state.espacos.find(e => e.id === state.espacoSelecionadoId);
-      const taxa = espaco.tipo === 'salao' ? state.config.taxaSalao : state.config.taxaChurrasqueira;
-
-      state.reservas.push({
-        id: Date.now(),
-        espacoId: espaco.id,
+      const esp = ESPACOS_PADRAO.find(e => e.id === state.espacoSelecionadoId);
+      const taxa = Number(esp.tipo === 'salao' ? condo.taxa_salao : condo.taxa_churras);
+      const payload = {
+        condominioId: condo.id,
+        espacoId: esp.id,
         unidadeId: u.id,
-        dia: state.diaSelecionado,
-        status: 'confirmada',
+        dataEvento: state.dataSelecionada,
         valor: taxa,
         lancadoBoleto: taxa === 0,
-        observacaoFinanceira: taxa > 0 ? `Taxa ${espaco.nome}` : 'Isento'
+        observacaoFinanceira: taxa > 0 ? `Taxa ${esp.nome}` : 'Isento'
+      };
+
+      const ok = await executarAcao('criar_reserva', payload, () => {
+        const conflito = state.reservas.some(r => r.condominio_id === condo.id && r.espaco_id === esp.id && r.data_evento === state.dataSelecionada && r.status === 'confirmada');
+        if (conflito) { mostrarToast('❌ Data já reservada!'); return false; }
+        state.reservas.push({
+          id: Date.now(), condominio_id: condo.id, espaco_id: esp.id, unidade_id: u.id,
+          data_evento: state.dataSelecionada, status: 'confirmada', valor: taxa,
+          lancado_boleto: taxa === 0, chaves_entregues: false, observacao_financeira: payload.observacaoFinanceira, observacao_portaria: ''
+        });
       });
 
-      state.diaSelecionado = null;
-      document.getElementById('detalhe-selecao').classList.add('hidden');
-      mostrarToast('✅ Reserva confirmada com sucesso!');
-      renderizarAreaMorador();
+      if (ok) {
+        state.dataSelecionada = null;
+        document.getElementById('detalhe-selecao').classList.add('hidden');
+        mostrarToast('✅ Reserva confirmada e salva!');
+      }
     }
 
     function renderizarMinhasReservas() {
-      const u = state.unidadeLogada;
-      const minhas = state.reservas.filter(r => r.unidadeId === u.id && r.status === 'confirmada');
-      const container = document.getElementById('lista-minhas-reservas');
+      const condo = getCondoAtivo();
+      const minhas = getReservasCondo().filter(r => r.unidade_id === state.unidadeLogadaId && r.status === 'confirmada');
+      const box = document.getElementById('lista-minhas-reservas');
+      if (!minhas.length) { box.innerHTML = `<p class="text-xs text-slate-400">Nenhuma reserva ativa.</p>`; return; }
 
-      if (minhas.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400">Nenhuma reserva ativa para o Ap ${u.ap}.</p>`;
-        return;
-      }
-
-      container.innerHTML = minhas.map(r => {
-        const espaco = state.espacos.find(e => e.id === r.espacoId);
-        const prazo = espaco.tipo === 'salao'
-          ? state.config.prazoCancelamentoSalao
-          : state.config.prazoCancelamentoChurrasqueira;
-        const diasFaltando = r.dia - DIA_ATUAL_SIMULADO;
-        const dentroDoPrazo = diasFaltando >= prazo;
-
+      box.innerHTML = minhas.map(r => {
+        const esp = ESPACOS_PADRAO.find(e => e.id === r.espaco_id);
+        const prazo = Number(esp.tipo === 'salao' ? condo.prazo_salao : condo.prazo_churras);
+        const dias = diasAteData(r.data_evento);
+        const noPrazo = dias >= prazo;
         return `
           <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-2">
-            <div class="flex justify-between font-bold text-slate-800">
-              <span>${espaco.icone} ${espaco.nome}</span>
-              <span>${String(r.dia).padStart(2, '0')}/11/2026</span>
+            <div class="flex justify-between font-bold text-slate-800"><span>${esp.icone} ${esp.nome}</span><span>${formatarDataBR(r.data_evento)}</span></div>
+            <div class="flex justify-between text-slate-500">
+              <span>Taxa: ${Number(r.valor) > 0 ? `R$ ${Number(r.valor).toFixed(2)}` : 'Gratuita'}</span>
+              <span class="${noPrazo ? 'text-emerald-700' : 'text-amber-700 font-semibold'}">${noPrazo ? `Grátis (${dias}d antes)` : `Fora prazo (<${prazo}d)`}</span>
             </div>
-            <div class="flex items-center justify-between text-slate-500">
-              <span>Taxa: ${r.valor > 0 ? `R$ ${r.valor.toFixed(2)}` : 'Gratuita'}</span>
-              <span class="${dentroDoPrazo ? 'text-emerald-700' : 'text-amber-700 font-semibold'}">
-                ${dentroDoPrazo ? `Cancelamento grátis (falta ${diasFaltando}d)` : `Fora do prazo (< ${prazo}d)`}
-              </span>
-            </div>
-            <button onclick="cancelarReservaMorador(${r.id})"
-              class="w-full py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold transition">
-              Cancelar Reserva
-            </button>
-          </div>
-        `;
+            <button onclick="cancelarReservaMorador(${r.id})" class="w-full py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold">Cancelar Reserva</button>
+          </div>`;
       }).join('');
     }
 
-    function cancelarReservaMorador(reservaId) {
-      const r = state.reservas.find(x => x.id === reservaId);
-      const espaco = state.espacos.find(e => e.id === r.espacoId);
-      const prazo = espaco.tipo === 'salao'
-        ? state.config.prazoCancelamentoSalao
-        : state.config.prazoCancelamentoChurrasqueira;
-      const diasFaltando = r.dia - DIA_ATUAL_SIMULADO;
-      const dentroDoPrazo = diasFaltando >= prazo;
+    async function cancelarReservaMorador(id) {
+      const condo = getCondoAtivo();
+      const r = getReservasCondo().find(x => x.id === id);
+      const esp = ESPACOS_PADRAO.find(e => e.id === r.espaco_id);
+      const prazo = Number(esp.tipo === 'salao' ? condo.prazo_salao : condo.prazo_churras);
+      const noPrazo = diasAteData(r.data_evento) >= prazo;
+      const valorAtual = Number(r.valor);
 
-      if (!dentroDoPrazo && r.valor > 0) {
-        const ok = confirm(
-          `ATENÇÃO: O prazo mínimo para cancelamento gratuito é de ${prazo} dias (faltam ${diasFaltando} dias).\n\nSe cancelar agora, a data será liberada, mas a taxa de R$ ${r.valor.toFixed(2)} será mantida no lançamento do condomínio. Deseja continuar?`
-        );
-        if (!ok) return;
-        r.status = 'cancelada_com_multa';
-        r.observacaoFinanceira = 'Multa Cancelamento Fora do Prazo';
-        mostrarToast('⚠️ Reserva cancelada fora do prazo. Cobrança mantida no condomínio.');
-      } else {
-        r.status = 'cancelada';
-        r.valor = 0;
-        r.lancadoBoleto = true;
-        r.observacaoFinanceira = 'Cancelada no prazo (Estornada)';
-        mostrarToast('✅ Reserva cancelada dentro do prazo sem cobrança.');
+      if (!noPrazo && valorAtual > 0) {
+        if (!confirm(`Cancelamento fora do prazo de ${prazo} dias. A taxa de R$ ${valorAtual.toFixed(2)} será mantida no boleto. Confirmar?`)) return;
       }
 
-      renderizarAreaMorador();
+      const novoStatus = (!noPrazo && valorAtual > 0) ? 'cancelada_com_multa' : 'cancelada';
+      const novoValor = (!noPrazo && valorAtual > 0) ? valorAtual : 0;
+      const obs = (!noPrazo && valorAtual > 0) ? 'Multa Cancelamento Fora do Prazo' : 'Cancelada no prazo';
+
+      await executarAcao('cancelar_reserva', { id, status: novoStatus, valor: novoValor, lancadoBoleto: novoValor === 0, observacaoFinanceira: obs }, () => {
+        r.status = novoStatus; r.valor = novoValor; r.lancado_boleto = novoValor === 0; r.observacao_financeira = obs;
+      });
+      mostrarToast(novoValor > 0 ? '⚠️ Cancelada fora do prazo (taxa mantida).' : '✅ Reserva cancelada sem custo.');
     }
 
+    // ==================== COORDENAÇÃO / PORTARIA ====================
+    function renderizarCoordenacao() {
+      const reservas = getReservasCondo().filter(r => r.status === 'confirmada');
+      const unids = getUnidadesCondo();
+      const tbody = document.getElementById('tabela-coordenacao');
+
+      if (!reservas.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">Nenhuma reserva confirmada neste condomínio.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = reservas.map(r => {
+        const u = unids.find(x => x.id === r.unidade_id) || { bloco: '?', ap: '?', proprietario: '—', whatsapp: '' };
+        const esp = ESPACOS_PADRAO.find(e => e.id === r.espaco_id);
+        return `
+          <tr>
+            <td class="py-3 px-3 font-bold">${formatarDataBR(r.data_evento)}</td>
+            <td class="py-3 px-3">${esp.icone} ${esp.nome}</td>
+            <td class="py-3 px-3"><strong>${u.bloco} - Ap ${u.ap}</strong><span class="block text-xs text-slate-500">${u.proprietario} • ${u.whatsapp}</span></td>
+            <td class="py-3 px-3">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" id="chk-chave-${r.id}" ${r.chaves_entregues ? 'checked' : ''} class="rounded text-emerald-600" />
+                <span>Chaves Entregues / Vistoriado</span>
+              </label>
+            </td>
+            <td class="py-3 px-3">
+              <input type="text" id="obs-port-${r.id}" value="${r.observacao_portaria || ''}" placeholder="Anotar horário ou ocorrência..."
+                class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+            </td>
+            <td class="py-3 px-3 text-right">
+              <button onclick="salvarPortaria(${r.id})" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold">Salvar</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function salvarPortaria(id) {
+      const chavesEntregues = document.getElementById(`chk-chave-${id}`).checked;
+      const observacaoPortaria = document.getElementById(`obs-port-${id}`).value.trim();
+      await executarAcao('atualizar_portaria', { id, chavesEntregues, observacaoPortaria }, () => {
+        const r = state.reservas.find(x => x.id === id);
+        if (r) { r.chaves_entregues = chavesEntregues; r.observacao_portaria = observacaoPortaria; }
+      });
+      mostrarToast('🔑 Registro da portaria salvo!');
+    }
+
+    // ==================== GESTÃO DO CONDOMÍNIO ====================
     function mudarAbaGestao(aba) {
       ['financeiro', 'prazos', 'unidades', 'qrcode'].forEach(nome => {
         document.getElementById(`conteudo-${nome}`).classList.toggle('hidden', nome !== aba);
@@ -906,19 +1030,24 @@ _Administração Vale Verde Clube 2_</textarea>
     }
 
     function renderizarPainelGestao() {
-      document.getElementById('cfg-prazo-salao').value = state.config.prazoCancelamentoSalao;
-      document.getElementById('cfg-taxa-salao').value = state.config.taxaSalao;
-      document.getElementById('cfg-prazo-churras').value = state.config.prazoCancelamentoChurrasqueira;
-      document.getElementById('cfg-taxa-churras').value = state.config.taxaChurrasqueira;
+      const condo = getCondoAtivo();
+      if (!condo) return;
+
+      document.getElementById('cfg-prazo-salao').value = condo.prazo_salao;
+      document.getElementById('cfg-taxa-salao').value = condo.taxa_salao;
+      document.getElementById('cfg-prazo-churras').value = condo.prazo_churras;
+      document.getElementById('cfg-taxa-churras').value = condo.taxa_churras;
+      document.getElementById('log-alteracao-prazo').textContent = `Última atualização: ${condo.atualizado_por || 'Padrão'}`;
 
       let totalPendente = 0;
-      const tbodyFin = document.getElementById('tabela-lancamentos-gestao');
-      tbodyFin.innerHTML = state.reservas.map(r => {
-        const u = state.unidades.find(x => x.id === r.unidadeId) || { bloco: 'Bloco ?', ap: '?', proprietario: 'Unidade Removida' };
-        const espaco = state.espacos.find(e => e.id === r.espacoId);
-        if (r.valor > 0 && !r.lancadoBoleto) totalPendente += r.valor;
+      const unids = getUnidadesCondo();
+      document.getElementById('tabela-lancamentos-gestao').innerHTML = getReservasCondo().map(r => {
+        const u = unids.find(x => x.id === r.unidade_id) || { bloco: '?', ap: '?', proprietario: '—' };
+        const esp = ESPACOS_PADRAO.find(e => e.id === r.espaco_id);
+        const val = Number(r.valor);
+        if (val > 0 && !r.lancado_boleto) totalPendente += val;
 
-        const badgeStatus = r.status === 'confirmada'
+        const st = r.status === 'confirmada'
           ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">Confirmada</span>'
           : r.status === 'cancelada_com_multa'
             ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">Cancelada (Multa)</span>'
@@ -926,203 +1055,273 @@ _Administração Vale Verde Clube 2_</textarea>
 
         return `
           <tr>
-            <td class="py-3 px-3 font-medium">${String(r.dia).padStart(2, '0')}/11/2026</td>
-            <td class="py-3 px-3">
-              <strong>${u.bloco} - Ap ${u.ap}</strong>
-              <span class="block text-xs text-slate-500">${u.proprietario}</span>
-            </td>
-            <td class="py-3 px-3">${espaco.nome}</td>
-            <td class="py-3 px-3">${badgeStatus}</td>
-            <td class="py-3 px-3 font-bold ${r.valor > 0 ? 'text-slate-900' : 'text-slate-400'}">
-              R$ ${r.valor.toFixed(2)}
-              <span class="block text-[10px] font-normal text-slate-500">${r.observacaoFinanceira}</span>
-            </td>
-            <td class="py-3 px-3 text-xs">
-              ${r.valor === 0 ? '—' : r.lancadoBoleto
-                ? '<span class="text-emerald-700 font-semibold">✔ Lançado no Boleto</span>'
-                : '<span class="text-amber-700 font-semibold">⏳ Aguardando Lançamento</span>'}
-            </td>
-            <td class="py-3 px-3 text-right">
-              ${r.valor > 0 && !r.lancadoBoleto
-                ? `<button onclick="marcarLancadoBoleto(${r.id})" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold">Lançar no Boleto $</button>`
-                : ''}
-            </td>
-          </tr>
-        `;
+            <td class="py-3 px-3 font-medium">${formatarDataBR(r.data_evento)}</td>
+            <td class="py-3 px-3"><strong>${u.bloco} - Ap ${u.ap}</strong><span class="block text-xs text-slate-500">${u.proprietario}</span></td>
+            <td class="py-3 px-3">${esp.nome}</td>
+            <td class="py-3 px-3">${st}</td>
+            <td class="py-3 px-3 font-bold">R$ ${val.toFixed(2)}<span class="block text-[10px] font-normal text-slate-500">${r.observacao_financeira}</span></td>
+            <td class="py-3 px-3 text-xs">${val === 0 ? '—' : r.lancado_boleto ? '<span class="text-emerald-700 font-semibold">✔ Lançado</span>' : '<span class="text-amber-700 font-semibold">⏳ Pendente</span>'}</td>
+            <td class="py-3 px-3 text-right">${val > 0 && !r.lancado_boleto ? `<button onclick="marcarLancadoBoleto(${r.id})" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold">Lançar Boleto $</button>` : ''}</td>
+          </tr>`;
       }).join('');
 
       document.getElementById('total-lancar-boleto').textContent = `R$ ${totalPendente.toFixed(2)}`;
-      renderizarBotoesBlocos();
+
+      // Botões Excluir Bloco
+      const blocos = [...new Set(unids.map(u => u.bloco))];
+      document.getElementById('lista-botoes-excluir-bloco').innerHTML = blocos.map(b => {
+        const qtd = unids.filter(u => u.bloco === b).length;
+        return `<button onclick="excluirBloco('${b}')" class="px-3 py-1.5 rounded-lg bg-white border border-rose-300 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-semibold transition">🗑️ Excluir ${b} (${qtd})</button>`;
+      }).join('') || '<span class="text-xs text-slate-500">Nenhum bloco.</span>';
+
       renderizarTabelaUnidades();
-    }
 
-    function renderizarBotoesBlocos() {
-      const blocos = [...new Set(state.unidades.map(u => u.bloco))];
-      const container = document.getElementById('lista-botoes-excluir-bloco');
-      if (blocos.length === 0) {
-        container.innerHTML = `<span class="text-xs text-slate-500">Nenhum bloco cadastrado.</span>`;
-        return;
-      }
-
-      container.innerHTML = blocos.map(b => {
-        const qtd = state.unidades.filter(u => u.bloco === b).length;
-        return `
-          <button onclick="excluirBloco('${b}')"
-            class="px-3 py-1.5 rounded-lg bg-white border border-rose-300 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-semibold transition flex items-center gap-1.5">
-            <span>🗑️ Excluir ${b}</span>
-            <span class="text-[10px] opacity-75">(${qtd} aps)</span>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function excluirBloco(nomeBloco) {
-      const qtd = state.unidades.filter(u => u.bloco === nomeBloco).length;
-      const confirmar = confirm(
-        `ATENÇÃO: Deseja excluir o "${nomeBloco}" inteiro?\n\nIsso removerá todos os ${qtd} apartamentos vinculados a ele.`
-      );
-      if (!confirmar) return;
-
-      state.unidades = state.unidades.filter(u => u.bloco !== nomeBloco);
-      popularSelectBlocos();
-      renderizarPainelGestao();
-      mostrarToast(`🗑️ ${nomeBloco} e seus ${qtd} apartamentos foram excluídos.`);
-    }
-
-    function excluirUnidade(id) {
-      const u = state.unidades.find(x => x.id === id);
-      if (!u) return;
-
-      const confirmar = confirm(`Deseja excluir o ${u.bloco} - Apartamento ${u.ap} (${u.proprietario})?`);
-      if (!confirmar) return;
-
-      state.unidades = state.unidades.filter(x => x.id !== id);
-      popularSelectBlocos();
-      renderizarPainelGestao();
-      mostrarToast(`🗑️ ${u.bloco} - Ap ${u.ap} excluído com sucesso.`);
+      // QR Code dinâmico por condomínio
+      const base = (window.location.origin && !window.location.origin.includes('localhost') && !window.location.origin.includes('127.0.0.1'))
+        ? window.location.origin : URL_BASE_OFICIAL;
+      const linkCondo = `${base}/?condo=${condo.slug}`;
+      document.getElementById('qr-badge-condo').textContent = condo.nome.toUpperCase();
+      document.getElementById('img-qrcode-portaria').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(linkCondo)}`;
+      document.getElementById('url-placa-portaria').textContent = linkCondo;
+      document.getElementById('texto-whatsapp').value =
+        `🏡 *${condo.nome.toUpperCase()} — RESERVAS ONLINE*\n\nOlá, vizinhos! Os agendamentos do *Salão de Festas* e das *Churrasqueiras* agora são feitos pelo link direto abaixo:\n\n🔗 ${linkCondo}\n\n✅ Selecione seu Bloco e Apartamento\n✅ Valide com código no WhatsApp ou E-mail\n\n_Administração ${condo.nome}_`;
     }
 
     function renderizarTabelaUnidades() {
       const termo = (document.getElementById('busca-unidade')?.value || '').toLowerCase();
-      const filtradas = state.unidades.filter(u =>
-        u.bloco.toLowerCase().includes(termo) ||
-        u.ap.toLowerCase().includes(termo) ||
-        u.proprietario.toLowerCase().includes(termo) ||
-        (u.whatsapp || '').toLowerCase().includes(termo) ||
-        (u.email || '').toLowerCase().includes(termo)
+      const unids = getUnidadesCondo();
+      const filtradas = unids.filter(u =>
+        u.bloco.toLowerCase().includes(termo) || u.ap.toLowerCase().includes(termo) ||
+        u.proprietario.toLowerCase().includes(termo) || (u.whatsapp || '').toLowerCase().includes(termo) || (u.email || '').toLowerCase().includes(termo)
       );
-
-      document.getElementById('contador-unidades').textContent =
-        `Exibindo ${filtradas.length} de ${state.unidades.length} unidades`;
-
-      const tbodyUnid = document.getElementById('tabela-unidades-gestao');
-      tbodyUnid.innerHTML = filtradas.map(u => `
+      document.getElementById('contador-unidades').textContent = `Exibindo ${filtradas.length} de ${unids.length} unidades`;
+      document.getElementById('tabela-unidades-gestao').innerHTML = filtradas.map(u => `
         <tr>
           <td class="py-2.5 px-3 font-medium">${u.bloco}</td>
           <td class="py-2.5 px-3 font-bold">Ap ${u.ap}</td>
           <td class="py-2.5 px-3">${u.proprietario}</td>
-          <td class="py-2.5 px-3 text-xs text-slate-600">
-            <div>📱 ${u.whatsapp || '—'}</div>
-            <div class="text-slate-400">✉️ ${u.email || '—'}</div>
-          </td>
+          <td class="py-2.5 px-3 text-xs text-slate-600"><div>📱 ${u.whatsapp || '—'}</div><div class="text-slate-400">✉️ ${u.email || '—'}</div></td>
           <td class="py-2.5 px-3">
-            <button onclick="alternarAdimplencia(${u.id})"
-              class="px-2.5 py-1 rounded-full text-xs font-semibold ${u.adimplente ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+            <button onclick="alternarAdimplencia(${u.id})" class="px-2.5 py-1 rounded-full text-xs font-semibold ${u.adimplente ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
               ${u.adimplente ? 'Adimplente' : 'Inadimplente'}
             </button>
           </td>
           <td class="py-2.5 px-3 text-right">
-            <button onclick="excluirUnidade(${u.id})"
-              class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-semibold transition">
-              🗑️ Excluir
-            </button>
+            <button onclick="excluirUnidade(${u.id})" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-600 hover:text-white text-xs font-semibold">🗑️ Excluir</button>
           </td>
-        </tr>
-      `).join('');
+        </tr>`).join('');
     }
 
-    function marcarLancadoBoleto(reservaId) {
-      const r = state.reservas.find(x => x.id === reservaId);
-      if (r) r.lancadoBoleto = true;
-      mostrarToast('💰 Valor marcado como lançado no boleto do condomínio!');
-      renderizarPainelGestao();
+    async function marcarLancadoBoleto(id) {
+      await executarAcao('marcar_boleto', { id }, () => {
+        const r = state.reservas.find(x => x.id === id); if (r) r.lancado_boleto = true;
+      });
+      mostrarToast('💰 Marcado como lançado no boleto!');
     }
 
-    function salvarConfiguracoesPrazos() {
+    async function salvarConfiguracoesPrazos() {
+      const condo = getCondoAtivo();
       const perfil = document.getElementById('sel-perfil-gestor').value;
-      state.config.prazoCancelamentoSalao = Number(document.getElementById('cfg-prazo-salao').value);
-      state.config.taxaSalao = Number(document.getElementById('cfg-taxa-salao').value);
-      state.config.prazoCancelamentoChurrasqueira = Number(document.getElementById('cfg-prazo-churras').value);
-      state.config.taxaChurrasqueira = Number(document.getElementById('cfg-taxa-churras').value);
-
       const agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      document.getElementById('log-alteracao-prazo').textContent = `Atualizado às ${agora} por: ${perfil}`;
-      mostrarToast(`✅ Prazos e taxas atualizados pelo ${perfil}!`);
+      const payload = {
+        condominioId: condo.id,
+        prazoSalao: Number(document.getElementById('cfg-prazo-salao').value),
+        taxaSalao: Number(document.getElementById('cfg-taxa-salao').value),
+        prazoChurras: Number(document.getElementById('cfg-prazo-churras').value),
+        taxaChurras: Number(document.getElementById('cfg-taxa-churras').value),
+        atualizadoPor: `${perfil} às ${agora}`
+      };
+      await executarAcao('salvar_config', payload, () => {
+        condo.prazo_salao = payload.prazoSalao; condo.taxa_salao = payload.taxaSalao;
+        condo.prazo_churras = payload.prazoChurras; condo.taxa_churras = payload.taxaChurras;
+        condo.atualizado_por = payload.atualizadoPor;
+      });
+      mostrarToast('✅ Regras salvas!');
     }
 
-    function adicionarUnidade() {
+    async function adicionarUnidade() {
+      const condo = getCondoAtivo();
       const bloco = document.getElementById('novo-bloco').value.trim();
       const ap = document.getElementById('novo-ap').value.trim();
       const proprietario = document.getElementById('novo-proprietario').value.trim();
       const whatsapp = document.getElementById('novo-whatsapp').value.trim();
       const email = document.getElementById('novo-email').value.trim();
+      if (!bloco || !ap || !proprietario) return mostrarToast('⚠️ Preencha Bloco, Apartamento e Proprietário.');
 
-      if (!bloco || !ap || !proprietario || (!whatsapp && !email)) {
-        mostrarToast('⚠️ Preencha Bloco, Apartamento, Proprietário e pelo menos WhatsApp ou E-mail.');
-        return;
-      }
+      await executarAcao('upsert_unidade', { condominioId: condo.id, bloco, ap, proprietario, whatsapp, email }, () => {
+        const ex = state.unidades.find(u => u.condominio_id === condo.id && u.bloco.toLowerCase() === bloco.toLowerCase() && u.ap === ap);
+        if (ex) { ex.proprietario = proprietario; ex.whatsapp = whatsapp; ex.email = email; }
+        else state.unidades.push({ id: Date.now(), condominio_id: condo.id, bloco, ap, proprietario, whatsapp, email, adimplente: true });
+      });
 
-      const existente = state.unidades.find(u => u.bloco.toLowerCase() === bloco.toLowerCase() && u.ap === ap);
-      if (existente) {
-        existente.proprietario = proprietario;
-        existente.whatsapp = whatsapp;
-        existente.email = email;
-        mostrarToast(`🔄 Dados do ${bloco} - Ap ${ap} atualizados!`);
-      } else {
-        state.unidades.push({ id: Date.now(), bloco, ap, proprietario, whatsapp, email, adimplente: true });
-        mostrarToast('🏢 Nova unidade cadastrada!');
-      }
-
-      document.getElementById('novo-ap').value = '';
-      document.getElementById('novo-proprietario').value = '';
-      document.getElementById('novo-whatsapp').value = '';
-      document.getElementById('novo-email').value = '';
-
-      popularSelectBlocos();
-      renderizarPainelGestao();
+      ['novo-ap', 'novo-proprietario', 'novo-whatsapp', 'novo-email'].forEach(id => document.getElementById(id).value = '');
+      mostrarToast('🏢 Unidade salva!');
     }
 
-    function alternarAdimplencia(id) {
-      const u = state.unidades.find(x => x.id === id);
-      if (u) u.adimplente = !u.adimplente;
-      renderizarTabelaUnidades();
+    function importarCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const condo = getCondoAtivo();
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const linhas = e.target.result.split(/\r?\n/).filter(l => l.trim());
+        const lista = [];
+        linhas.forEach((linha, idx) => {
+          const cols = linha.split(/[;,]/).map(c => c.trim());
+          if (idx === 0 && cols[0].toLowerCase().includes('bloco')) return;
+          if (cols.length >= 3 && cols[0] && cols[1] && cols[2]) {
+            lista.push({ bloco: cols[0], ap: cols[1], proprietario: cols[2], whatsapp: cols[3] || '', email: cols[4] || '' });
+          }
+        });
+        if (!lista.length) return mostrarToast('⚠️ Nenhuma linha válida encontrada no CSV.');
+        await executarAcao('importar_unidades', { condominioId: condo.id, lista }, () => {
+          lista.forEach(item => {
+            const ex = state.unidades.find(u => u.condominio_id === condo.id && u.bloco.toLowerCase() === item.bloco.toLowerCase() && u.ap === item.ap);
+            if (ex) Object.assign(ex, item);
+            else state.unidades.push({ id: Date.now() + Math.random(), condominio_id: condo.id, ...item, adimplente: true });
+          });
+        });
+        mostrarToast(`📥 ${lista.length} unidades importadas com sucesso!`);
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    async function excluirBloco(bloco) {
+      const condo = getCondoAtivo();
+      if (!confirm(`Excluir o "${bloco}" inteiro e todas as suas unidades?`)) return;
+      await executarAcao('excluir_bloco', { condominioId: condo.id, bloco }, () => {
+        state.unidades = state.unidades.filter(u => !(u.condominio_id === condo.id && u.bloco === bloco));
+      });
+      mostrarToast(`🗑️ ${bloco} excluído.`);
+    }
+
+    async function excluirUnidade(id) {
+      if (!confirm('Excluir este apartamento?')) return;
+      await executarAcao('excluir_unidade', { id }, () => {
+        state.unidades = state.unidades.filter(u => u.id !== id);
+      });
+      mostrarToast('🗑️ Unidade excluída.');
+    }
+
+    async function alternarAdimplencia(id) {
+      await executarAcao('alternar_adimplencia', { id }, () => {
+        const u = state.unidades.find(x => x.id === id); if (u) u.adimplente = !u.adimplente;
+      });
     }
 
     function copiarTextoWhatsapp() {
       const txt = document.getElementById('texto-whatsapp');
-      txt.select();
-      navigator.clipboard.writeText(txt.value);
-      mostrarToast('📋 Mensagem copiada para colar no WhatsApp!');
+      txt.select(); navigator.clipboard.writeText(txt.value);
+      mostrarToast('📋 Mensagem copiada!');
     }
 
-    // Atualiza QR Code automaticamente com a URL real onde o site está hospedado
-    function sincronizarUrlReal() {
-      const urlOficial = 'https://condominio-vale-verde-clube-2-reser.vercel.app';
-      const urlAtual = window.location.origin;
-      const urlFinal = (urlAtual && urlAtual.startsWith('http') && !urlAtual.includes('localhost') && !urlAtual.includes('127.0.0.1'))
-        ? urlAtual
-        : urlOficial;
+    // ==================== SUPER ADMIN (CONDOMÍNIOS + PERFIS) ====================
+    function renderizarSuperAdmin() {
+      document.getElementById('sa-perfil-condo').innerHTML = state.condominios.map(c =>
+        `<option value="${c.id}">${c.nome}</option>`
+      ).join('');
 
-      document.getElementById('img-qrcode-portaria').src =
-        `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(urlFinal)}`;
-      document.getElementById('url-placa-portaria').textContent = urlFinal;
-      document.getElementById('texto-whatsapp').value =
-        document.getElementById('texto-whatsapp').value.replace(urlOficial, urlFinal);
+      document.getElementById('lista-condominios-sa').innerHTML = state.condominios.map(c => {
+        const qtdUnids = state.unidades.filter(u => u.condominio_id === c.id).length;
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2 text-xs">
+            <div>
+              <strong class="text-slate-900 text-sm">${c.nome}</strong>
+              <span class="block text-slate-500">${c.cidade || 'Sem cidade'} • ${qtdUnids} unidades • Salão R$ ${Number(c.taxa_salao).toFixed(2)}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="trocarCondominio(${c.id}); mudarModo('gestao');" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-semibold">Gerenciar</button>
+              ${state.condominios.length > 1 ? `<button onclick="excluirCondominio(${c.id})" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-600 hover:text-white font-semibold">🗑️</button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('lista-perfis-sa').innerHTML = state.perfis.map(p => {
+        const c = state.condominios.find(x => x.id === p.condominio_id);
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2 text-xs">
+            <div>
+              <div class="flex items-center gap-2">
+                <strong class="text-slate-900">${p.nome}</strong>
+                <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold">${p.perfil}</span>
+              </div>
+              <span class="block text-slate-500 mt-0.5">${c ? c.nome : '—'} • ${p.whatsapp || ''} ${p.email ? '• ' + p.email : ''}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="alternarPerfil(${p.id})" class="px-2 py-1 rounded-lg text-[11px] font-semibold ${p.ativo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+                ${p.ativo ? 'Ativo' : 'Inativo'}
+              </button>
+              <button onclick="excluirPerfil(${p.id})" class="px-2 py-1 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-600 hover:text-white">🗑️</button>
+            </div>
+          </div>`;
+      }).join('') || '<p class="text-xs text-slate-400">Nenhum perfil cadastrado.</p>';
     }
 
-    // Inicializa
-    popularSelectBlocos();
-    sincronizarUrlReal();
+    async function cadastrarCondominio() {
+      const nome = document.getElementById('sa-condo-nome').value.trim();
+      const cidade = document.getElementById('sa-condo-cidade').value.trim();
+      const taxaSalao = Number(document.getElementById('sa-condo-taxa').value || 0);
+      const qtdBlocos = Number(document.getElementById('sa-condo-blocos').value || 0);
+      const qtdAndares = Number(document.getElementById('sa-condo-andares').value || 0);
+      const apsPorAndar = Number(document.getElementById('sa-condo-aps').value || 0);
+      if (!nome) return mostrarToast('⚠️ Informe o nome do condomínio.');
+
+      await executarAcao('criar_condominio', { nome, cidade, taxaSalao, qtdBlocos, qtdAndares, apsPorAndar }, () => {
+        const novoId = Date.now();
+        const slug = nome.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        state.condominios.push({ id: novoId, slug, nome, cidade, prazo_salao: 7, prazo_churras: 2, taxa_salao: taxaSalao, taxa_churras: 0, atualizado_por: 'Super Admin' });
+        for (let b = 1; b <= qtdBlocos; b++) {
+          for (let a = 1; a <= qtdAndares; a++) {
+            for (let f = 1; f <= apsPorAndar; f++) {
+              state.unidades.push({ id: Date.now() + Math.random(), condominio_id: novoId, bloco: `Bloco ${b}`, ap: `${a}0${f}`, proprietario: `Proprietário B${b}-${a}0${f}`, whatsapp: '', email: '', adimplente: true });
+            }
+          }
+        }
+      });
+      document.getElementById('sa-condo-nome').value = '';
+      mostrarToast('🏢 Condomínio cadastrado com sucesso!');
+    }
+
+    async function excluirCondominio(id) {
+      if (!confirm('Excluir este condomínio e todos os seus dados?')) return;
+      await executarAcao('excluir_condominio', { id }, () => {
+        state.condominios = state.condominios.filter(c => c.id !== id);
+        state.unidades = state.unidades.filter(u => u.condominio_id !== id);
+        state.reservas = state.reservas.filter(r => r.condominio_id !== id);
+        state.perfis = state.perfis.filter(p => p.condominio_id !== id);
+      });
+      mostrarToast('🗑️ Condomínio removido.');
+    }
+
+    async function cadastrarPerfil() {
+      const condominioId = Number(document.getElementById('sa-perfil-condo').value);
+      const perfil = document.getElementById('sa-perfil-tipo').value;
+      const nome = document.getElementById('sa-perfil-nome').value.trim();
+      const whatsapp = document.getElementById('sa-perfil-whatsapp').value.trim();
+      const email = document.getElementById('sa-perfil-email').value.trim();
+      if (!nome) return mostrarToast('⚠️ Informe o nome da pessoa.');
+
+      await executarAcao('criar_perfil', { condominioId, perfil, nome, whatsapp, email }, () => {
+        state.perfis.push({ id: Date.now(), condominio_id: condominioId, nome, perfil, whatsapp, email, ativo: true });
+      });
+      ['sa-perfil-nome', 'sa-perfil-whatsapp', 'sa-perfil-email'].forEach(id => document.getElementById(id).value = '');
+      mostrarToast('👤 Perfil vinculado ao condomínio!');
+    }
+
+    async function alternarPerfil(id) {
+      await executarAcao('alternar_perfil', { id }, () => {
+        const p = state.perfis.find(x => x.id === id); if (p) p.ativo = !p.ativo;
+      });
+    }
+
+    async function excluirPerfil(id) {
+      await executarAcao('excluir_perfil', { id }, () => {
+        state.perfis = state.perfis.filter(x => x.id !== id);
+      });
+      mostrarToast('🗑️ Perfil removido.');
+    }
+
+    carregarDados();
   </script>
 </body>
 </html>

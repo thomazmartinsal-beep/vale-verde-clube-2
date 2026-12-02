@@ -36,7 +36,6 @@
       color: #0f172a !important;
     }
 
-    /* Fundos principais e cards */
     body.theme-light .bg-\[\#09090b\] { background-color: #f8fafc !important; }
     body.theme-light .bg-\[\#121215\] {
       background-color: #ffffff !important;
@@ -68,13 +67,11 @@
       background-color: #f8fafc !important;
     }
 
-    /* Banner inferior da landing page no tema claro */
     body.theme-light #secao-orcamento {
       background: linear-gradient(135deg, #fffbeb 0%, #ffffff 55%, #ecfdf5 100%) !important;
       border-color: #fcd34d !important;
     }
 
-    /* Bordas e divisores */
     body.theme-light .border-zinc-800,
     body.theme-light .border-zinc-800\/90,
     body.theme-light .border-zinc-800\/80,
@@ -91,7 +88,6 @@
       border-color: #e2e8f0 !important;
     }
 
-    /* Tipografia e contrastes no tema claro */
     body.theme-light .text-white { color: #0f172a !important; }
     body.theme-light .text-zinc-100,
     body.theme-light .text-zinc-200 { color: #1e293b !important; }
@@ -101,7 +97,6 @@
     body.theme-light .text-zinc-600 { color: #94a3b8 !important; }
     body.theme-light .hover\:text-white:hover { color: #0f172a !important; }
 
-    /* Destaques âmbar, esmeralda e vermelho harmonizados com fundo branco */
     body.theme-light .text-amber-400 { color: #b45309 !important; }
     body.theme-light .text-amber-300 { color: #92400e !important; }
     body.theme-light .bg-amber-500\/10,
@@ -140,7 +135,6 @@
       border-color: #fda4af !important;
     }
 
-    /* Botões sólidos mantêm texto escuro/claro de alto contraste */
     body.theme-light .bg-amber-500,
     body.theme-light .bg-emerald-500 {
       color: #09090b !important;
@@ -153,7 +147,6 @@
       background-color: rgba(255, 255, 255, 0.94) !important;
     }
 
-    /* Inputs e selects no tema claro */
     body.theme-light input,
     body.theme-light select,
     body.theme-light textarea {
@@ -178,7 +171,6 @@
   <!-- 1. LANDING PAGE COMERCIAL (CONDO.io)                                  -->
   <!-- ===================================================================== -->
   <div id="view-landing" class="hidden flex-1 flex flex-col bg-[#09090b] text-zinc-100">
-    <!-- Top Navbar -->
     <header class="max-w-6xl w-full mx-auto px-4 py-5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-500 text-zinc-950 flex items-center justify-center font-extrabold text-lg shadow-lg shadow-amber-500/20">
@@ -210,11 +202,8 @@
       </div>
     </header>
 
-    <!-- Hero + Interactive Phone Preview -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-6 pb-14 space-y-12">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-
-        <!-- Left Hero Copy -->
         <div class="lg:col-span-7 space-y-6">
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold">
             <span>✨</span> <span>Plataforma SaaS Completa para Condomínios</span>
@@ -228,7 +217,6 @@
             Elimine planilhas e mensagens perdidas na portaria. O morador escolhe o salão ou churrasqueira e a data sozinho pelo link exclusivo — enquanto síndico e portaria acompanham taxas, chaves e convidados no painel.
           </p>
 
-          <!-- 4 Passos Interativos -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <button type="button" onclick="selecionarPassoDemo(1)" id="demo-step-1"
               class="text-left p-4 rounded-2xl border border-zinc-800 bg-[#121215] hover:border-zinc-700 transition">
@@ -279,7 +267,6 @@
           </div>
         </div>
 
-        <!-- Right Interactive Phone Mockup -->
         <div class="lg:col-span-5 flex flex-col items-center">
           <div class="w-full max-w-sm rounded-[28px] border border-zinc-800 bg-[#121215] p-4 shadow-2xl">
             <div class="flex items-center justify-between pb-3 mb-3 border-b border-zinc-800/80">
@@ -320,7 +307,6 @@
         </div>
       </div>
 
-      <!-- 3 Feature Cards -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="p-6 rounded-2xl border border-zinc-800/90 bg-[#121215] space-y-3">
           <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center text-base">
@@ -353,7 +339,6 @@
         </div>
       </div>
 
-      <!-- Bottom Lead Box -->
       <div id="secao-orcamento" class="rounded-3xl border border-amber-500/30 bg-gradient-to-br from-[#161512] via-[#121215] to-[#0f1715] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div class="lg:col-span-7 space-y-4">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
@@ -401,7 +386,6 @@
   <div id="view-console-master" class="hidden flex-1 bg-[#09090b] text-zinc-100 p-4 sm:p-6">
     <div class="max-w-7xl mx-auto space-y-6">
 
-      <!-- Top Header Card -->
       <header class="bg-[#121215] border border-zinc-800/90 rounded-2xl p-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3.5 flex-wrap">
           <div class="w-11 h-11 rounded-xl bg-amber-500 text-zinc-950 flex items-center justify-center font-extrabold text-xl shadow-lg shadow-amber-500/20">
@@ -436,7 +420,6 @@
         </div>
       </header>
 
-      <!-- Condomínios Credenciados Table Card -->
       <section class="bg-[#121215] border border-zinc-800/90 rounded-2xl overflow-hidden">
         <div class="px-6 py-4 border-b border-zinc-800/90 flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
@@ -632,19 +615,27 @@
           </div>
         </section>
 
-        <!-- MÓDULO: ESPAÇOS & BLOQUEIOS -->
+        <!-- MÓDULO: ESPAÇOS & BLOQUEIOS (COM INCLUIR, EXCLUIR, FOTOS E REGRAS) -->
         <section id="sec-espacos" class="saas-sec hidden space-y-6">
-          <div class="bg-[#121215] rounded-2xl border border-zinc-800 p-5 space-y-4">
-            <div class="flex items-center justify-between">
+          <div class="bg-[#121215] rounded-2xl border border-zinc-800 p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 class="font-bold text-sm text-white">Configuração dos Espaços Comuns</h3>
-                <p class="text-xs text-zinc-400">Personalize fotos, descrição, taxas e prazos de cancelamento.</p>
+                <h3 class="font-bold text-sm text-white">Espaços & Áreas Comuns (<span id="total-espacos-count">0</span>)</h3>
+                <p class="text-xs text-zinc-400">Inclua ou exclua áreas, envie fotos do aparelho e descreva as regras de utilização de cada espaço.</p>
               </div>
-              <button onclick="salvarEspacosCondominio()" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold px-4 py-2 rounded-xl text-xs">
-                Salvar Espaços
-              </button>
+              <div class="flex items-center gap-2">
+                <button onclick="abrirModalNovoEspaco()"
+                  class="px-4 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-xs font-bold transition">
+                  + Novo Espaço
+                </button>
+                <button onclick="salvarEspacosCondominio()"
+                  class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold px-4 py-2 rounded-xl text-xs transition shadow-sm">
+                  💾 Salvar Espaços
+                </button>
+              </div>
             </div>
-            <div id="lista-edicao-espacos" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+            <div id="lista-edicao-espacos" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
           </div>
 
           <div class="bg-[#121215] rounded-2xl border border-zinc-800 p-5 space-y-4">
@@ -860,7 +851,6 @@
             <p id="morador-cnpj-header" class="text-[11px] text-zinc-500">—</p>
           </div>
 
-          <!-- Botão Claro / Escuro no Link do Condomínio -->
           <button type="button" onclick="alternarTema()"
             class="btn-toggle-tema inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-zinc-700 bg-[#18181c] hover:bg-zinc-800 text-zinc-200 text-xs font-bold transition shadow-xs"
             title="Alternar entre modo Claro e Escuro">
@@ -1002,13 +992,19 @@
                   </div>
                 </div>
 
+                <!-- Regras & Descrição de Utilização do Espaço Selecionado -->
+                <div class="bg-[#18181c] border border-zinc-800 rounded-xl p-3 text-xs space-y-1">
+                  <p class="font-bold text-white text-[11px] uppercase tracking-wider">📋 Descrição & Regras de Utilização</p>
+                  <p id="res-regras-espaco" class="text-zinc-300 leading-relaxed whitespace-pre-line">—</p>
+                </div>
+
                 <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-300">
                   Cancelamento gratuito com pelo menos <strong id="res-prazo-cancelamento">7 dias</strong> de antecedência.
                 </div>
 
                 <label class="flex items-start gap-2 text-xs text-zinc-400 cursor-pointer">
                   <input type="checkbox" id="chk-termo" class="mt-0.5 rounded" />
-                  <span>Concordo com o regulamento interno e autorizo o lançamento no boleto condominial.</span>
+                  <span>Li e concordo com as regras de utilização deste espaço e autorizo o lançamento no boleto condominial.</span>
                 </label>
 
                 <button onclick="confirmarReserva()"
@@ -1029,7 +1025,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL GLOBAL (LOGIN, NOVO CONDOMÍNIO, EDITAR, CONVIDADOS)             -->
+  <!-- MODAL GLOBAL (LOGIN, NOVO CONDOMÍNIO, ESPAÇOS, CONVIDADOS)            -->
   <!-- ===================================================================== -->
   <div id="modal-overlay" class="fixed inset-0 bg-black/75 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
     <div class="bg-[#121215] border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden text-zinc-100">
@@ -1049,6 +1045,7 @@
     const THEME_KEY = 'condo_io_theme_v1';
     const URL_BASE_OFICIAL = 'https://gestao-condominios-app.vercel.app';
     const TODOS_MODULOS = ['Espaços', 'Portaria', 'Financeiro', 'Unidades', 'Convidados'];
+    const FOTO_PADRAO_ESPACO = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=80';
 
     const state = {
       tema: 'dark',
@@ -1061,6 +1058,7 @@
       bloqueios: [],
       condominioAtivoId: null,
       menuSaasAtivo: 'dashboard',
+      espacosDraft: [],
       canalValidacao: 'whatsapp',
       tokenGerado: null,
       unidadePendenteValidacaoId: null,
@@ -1173,14 +1171,39 @@
       try {
         if (condo.espacos_json) {
           const parsed = JSON.parse(condo.espacos_json);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          if (Array.isArray(parsed)) return parsed;
         }
       } catch {}
       return [
-        { id: 'salao', nome: 'Salão de Festas', tipo: 'salao', capacidade: 120, taxa: Number(condo.taxa_salao || 0), prazo: Number(condo.prazo_salao || 7), foto_url: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=80', descricao: 'Ambiente climatizado com mesas, cadeiras e freezer.' },
-        { id: 'churras1', nome: 'Churrasqueira 01', tipo: 'churrasqueira', capacidade: 20, taxa: Number(condo.taxa_churras || 0), prazo: Number(condo.prazo_churras || 2), foto_url: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80', descricao: 'Churrasqueira coberta com bancada e mesas.' },
-        { id: 'churras2', nome: 'Churrasqueira 02', tipo: 'churrasqueira', capacidade: 20, taxa: Number(condo.taxa_churras || 0), prazo: Number(condo.prazo_churras || 2), foto_url: 'https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?auto=format&fit=crop&w=800&q=80', descricao: 'Espaço gourmet integrado ao jardim.' }
+        { id: 'salao', nome: 'Salão de Festas', tipo: 'salao', capacidade: 120, taxa: Number(condo.taxa_salao || 0), prazo: Number(condo.prazo_salao || 7), foto_url: FOTO_PADRAO_ESPACO, fotos: [], descricao: 'Ambiente climatizado com mesas, cadeiras e freezer. Horário permitido até 22h.' },
+        { id: 'churras1', nome: 'Churrasqueira 01', tipo: 'churrasqueira', capacidade: 20, taxa: Number(condo.taxa_churras || 0), prazo: Number(condo.prazo_churras || 2), foto_url: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80', fotos: [], descricao: 'Churrasqueira coberta com bancada, pia e jogos de mesa. Entregar limpa após o uso.' },
+        { id: 'churras2', nome: 'Churrasqueira 02', tipo: 'churrasqueira', capacidade: 20, taxa: Number(condo.taxa_churras || 0), prazo: Number(condo.prazo_churras || 2), foto_url: 'https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?auto=format&fit=crop&w=800&q=80', fotos: [], descricao: 'Espaço gourmet integrado ao jardim com iluminação noturna.' }
       ];
+    }
+
+    function comprimirImagemArquivo(file, maxSize = 720, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width, h = img.height;
+            if (w > maxSize || h > maxSize) {
+              if (w > h) { h = Math.round((h * maxSize) / w); w = maxSize; }
+              else { w = Math.round((w * maxSize) / h); h = maxSize; }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
     }
 
     function aplicarTemaCondominio(condo) {
@@ -1202,28 +1225,12 @@
         : `<span>${sigla}</span>`;
     }
 
-    function processarUploadLogo(event, inputId) {
+    async function processarUploadLogo(event, inputId) {
       const file = event.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const max = 260;
-          let w = img.width, h = img.height;
-          if (w > max || h > max) {
-            if (w > h) { h = Math.round((h * max) / w); w = max; }
-            else { w = Math.round((w * max) / h); h = max; }
-          }
-          canvas.width = w; canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          document.getElementById(inputId).value = canvas.toDataURL('image/png', 0.9);
-          mostrarToast('🖼️ Logo carregada!');
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+      const dataUrl = await comprimirImagemArquivo(file, 260, 0.85);
+      document.getElementById(inputId).value = dataUrl;
+      mostrarToast('🖼️ Logo carregada!');
     }
 
     function mostrarView(id) {
@@ -1783,7 +1790,7 @@
         dashboard: ['Visão Geral', 'Indicadores operacionais e próximos eventos do condomínio'],
         portaria: ['Portaria & Convidados', 'Controle de chaves, vistorias e lista de convidados'],
         financeiro: ['Financeiro ($)', 'Lançamento de taxas e multas no boleto condominial'],
-        espacos: ['Espaços & Bloqueios', 'Gestão de fotos, valores, prazos e bloqueios de manutenção'],
+        espacos: ['Espaços & Bloqueios', 'Inclusão/exclusão de áreas, fotos, regras de utilização e bloqueios'],
         unidades: ['Unidades & CSV', 'Cadastro de blocos, apartamentos e situação financeira'],
         identidade: ['Identidade, Logo & QR', 'Personalização visual, dados institucionais e link dos moradores'],
         equipe: ['Equipe & Acessos', 'Gerenciamento de usuários autorizados neste condomínio']
@@ -1795,7 +1802,10 @@
       if (menu === 'dashboard') renderizarDashboard();
       if (menu === 'portaria') renderizarPortaria();
       if (menu === 'financeiro') renderizarFinanceiro();
-      if (menu === 'espacos') renderizarEspacosEBloqueios();
+      if (menu === 'espacos') {
+        state.espacosDraft = JSON.parse(JSON.stringify(getEspacosCondo(getCondoAtivo())));
+        renderizarEspacosEBloqueios();
+      }
       if (menu === 'unidades') renderizarUnidades();
       if (menu === 'identidade') renderizarIdentidade();
       if (menu === 'equipe') renderizarEquipe();
@@ -1958,43 +1968,117 @@
       mostrarToast('💰 Marcado como lançado no boleto!');
     }
 
-    // --- Espaços & Bloqueios ---
-    function renderizarEspacosEBloqueios() {
-      const condo = getCondoAtivo();
-      const espacos = getEspacosCondo(condo);
-      const bloqueios = getBloqueiosAtivos();
+    // ==================== ESPAÇOS & BLOQUEIOS (GESTÃO COMPLETA) ====================
+    function sincronizarDraftEspacosDoDOM() {
+      state.espacosDraft = state.espacosDraft.map((e, idx) => {
+        const nomeEl = document.getElementById(`esp-nome-${idx}`);
+        if (!nomeEl) return e;
+        return {
+          ...e,
+          nome: nomeEl.value.trim() || e.nome,
+          capacidade: Number(document.getElementById(`esp-cap-${idx}`)?.value || 0),
+          taxa: Number(document.getElementById(`esp-taxa-${idx}`)?.value || 0),
+          prazo: Number(document.getElementById(`esp-prazo-${idx}`)?.value || 0),
+          foto_url: document.getElementById(`esp-foto-${idx}`)?.value.trim() || '',
+          descricao: document.getElementById(`esp-desc-${idx}`)?.value.trim() || ''
+        };
+      });
+    }
 
-      document.getElementById('lista-edicao-espacos').innerHTML = espacos.map((e, idx) => `
-        <div class="p-4 rounded-xl border border-zinc-800 bg-[#18181c] space-y-2.5 text-xs">
-          <img src="${e.foto_url || ''}" class="w-full h-24 object-cover rounded-lg bg-zinc-900" />
-          <div>
-            <label class="font-semibold text-zinc-400">Nome do Espaço</label>
-            <input type="text" id="esp-nome-${idx}" value="${e.nome}" class="w-full mt-0.5 rounded-lg border border-zinc-800 bg-[#121215] px-2.5 py-1.5 text-white" />
-          </div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <div>
-              <label class="font-semibold text-zinc-400">Capac.</label>
-              <input type="number" id="esp-cap-${idx}" value="${e.capacidade}" class="w-full mt-0.5 rounded-lg border border-zinc-800 bg-[#121215] px-2 py-1.5 text-white" />
-            </div>
-            <div>
-              <label class="font-semibold text-zinc-400">Taxa R$</label>
-              <input type="number" id="esp-taxa-${idx}" value="${e.taxa}" class="w-full mt-0.5 rounded-lg border border-zinc-800 bg-[#121215] px-2 py-1.5 text-white" />
-            </div>
-            <div>
-              <label class="font-semibold text-zinc-400">Prazo (d)</label>
-              <input type="number" id="esp-prazo-${idx}" value="${e.prazo}" class="w-full mt-0.5 rounded-lg border border-zinc-800 bg-[#121215] px-2 py-1.5 text-white" />
-            </div>
-          </div>
-          <div>
-            <label class="font-semibold text-zinc-400">URL da Foto</label>
-            <input type="text" id="esp-foto-${idx}" value="${e.foto_url || ''}" class="w-full mt-0.5 rounded-lg border border-zinc-800 bg-[#121215] px-2.5 py-1.5 text-white" />
-          </div>
-          <div>
-            <label class="font-semibold text-zinc-400">Descrição / Itens</label>
-            <input type="text" id="esp-desc-${idx}" value="${e.descricao || ''}" class="w-full mt-0.5 rounded-lg border border-zinc-800 bg-[#121215] px-2.5 py-1.5 text-white" />
-          </div>
-        </div>
-      `).join('');
+    function renderizarEspacosEBloqueios() {
+      const espacos = state.espacosDraft;
+      const bloqueios = getBloqueiosAtivos();
+      document.getElementById('total-espacos-count').textContent = espacos.length;
+
+      const container = document.getElementById('lista-edicao-espacos');
+      if (!espacos.length) {
+        container.innerHTML = `
+          <div class="lg:col-span-2 text-center py-8 border border-dashed border-zinc-800 rounded-2xl space-y-2">
+            <p class="text-xs text-zinc-400">Nenhum espaço cadastrado neste condomínio.</p>
+            <button onclick="abrirModalNovoEspaco()" class="px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-bold text-xs">+ Incluir Primeiro Espaço</button>
+          </div>`;
+      } else {
+        container.innerHTML = espacos.map((e, idx) => {
+          const fotosExtras = Array.isArray(e.fotos) ? e.fotos : [];
+          return `
+            <div class="p-4 rounded-2xl border border-zinc-800 bg-[#18181c] space-y-3 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold text-[11px]">
+                  Área #${idx + 1}
+                </span>
+                <button type="button" onclick="excluirEspacoCondominio(${idx})"
+                  class="px-2.5 py-1 rounded-lg border border-rose-800 text-rose-300 hover:bg-rose-600 hover:text-white font-semibold transition">
+                  🗑️ Excluir Espaço
+                </button>
+              </div>
+
+              <!-- Foto Principal + Upload -->
+              <div class="relative rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900 h-36">
+                <img src="${e.foto_url || FOTO_PADRAO_ESPACO}" alt="${e.nome}" class="w-full h-full object-cover" />
+                <label class="absolute bottom-2.5 right-2.5 cursor-pointer px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-[11px] shadow-lg transition">
+                  📷 Trocar Foto Principal
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadFotoPrincipalEspaco(event, ${idx})" />
+                </label>
+              </div>
+
+              <!-- Galeria de Fotos Extras -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-zinc-400">Fotos Adicionais da Área (${fotosExtras.length})</span>
+                  <label class="cursor-pointer text-amber-400 hover:underline font-bold text-[11px]">
+                    + Adicionar Foto
+                    <input type="file" accept="image/*" class="hidden" onchange="adicionarFotoExtraEspaco(event, ${idx})" />
+                  </label>
+                </div>
+                ${fotosExtras.length ? `
+                  <div class="flex gap-2 overflow-x-auto pb-1">
+                    ${fotosExtras.map((url, fIdx) => `
+                      <div class="relative w-16 h-12 rounded-lg overflow-hidden border border-zinc-700 shrink-0">
+                        <img src="${url}" class="w-full h-full object-cover" />
+                        <button type="button" onclick="removerFotoExtraEspaco(${idx}, ${fIdx})"
+                          class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">✕</button>
+                      </div>`).join('')}
+                  </div>` : ''}
+              </div>
+
+              <div>
+                <label class="font-semibold text-zinc-400">Nome do Espaço / Área *</label>
+                <input type="text" id="esp-nome-${idx}" value="${e.nome}"
+                  class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-3 py-2 text-white font-semibold" />
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="font-semibold text-zinc-400">Capacidade</label>
+                  <input type="number" id="esp-cap-${idx}" value="${e.capacidade}"
+                    class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-2.5 py-2 text-white" />
+                </div>
+                <div>
+                  <label class="font-semibold text-zinc-400">Taxa (R$)</label>
+                  <input type="number" id="esp-taxa-${idx}" value="${e.taxa}"
+                    class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-2.5 py-2 text-white" />
+                </div>
+                <div>
+                  <label class="font-semibold text-zinc-400">Cancel. (dias)</label>
+                  <input type="number" id="esp-prazo-${idx}" value="${e.prazo}"
+                    class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-2.5 py-2 text-white" />
+                </div>
+              </div>
+
+              <div>
+                <label class="font-semibold text-zinc-400">Link da Foto Principal (opcional)</label>
+                <input type="text" id="esp-foto-${idx}" value="${e.foto_url || ''}" placeholder="https://..."
+                  class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-3 py-1.5 text-white" />
+              </div>
+
+              <div>
+                <label class="font-semibold text-zinc-400">Descrição & Regras de Utilização da Área</label>
+                <textarea id="esp-desc-${idx}" rows="3" placeholder="Descreva horários, equipamentos inclusos, regras de limpeza e som..."
+                  class="w-full mt-1 rounded-xl border border-zinc-800 bg-[#121215] px-3 py-2 text-white leading-relaxed">${e.descricao || ''}</textarea>
+              </div>
+            </div>`;
+        }).join('');
+      }
 
       document.getElementById('bloq-espaco').innerHTML = espacos.map(e =>
         `<option value="${e.id}">${e.nome}</option>`
@@ -2010,25 +2094,165 @@
       }).join('') || '<p class="text-zinc-500 py-2">Nenhuma data bloqueada.</p>';
     }
 
+    async function uploadFotoPrincipalEspaco(event, idx) {
+      const file = event.target.files[0];
+      if (!file) return;
+      sincronizarDraftEspacosDoDOM();
+      const dataUrl = await comprimirImagemArquivo(file, 720, 0.78);
+      state.espacosDraft[idx].foto_url = dataUrl;
+      renderizarEspacosEBloqueios();
+      mostrarToast('📷 Foto principal carregada! Clique em "Salvar Espaços" para gravar.');
+    }
+
+    async function adicionarFotoExtraEspaco(event, idx) {
+      const file = event.target.files[0];
+      if (!file) return;
+      sincronizarDraftEspacosDoDOM();
+      const dataUrl = await comprimirImagemArquivo(file, 640, 0.75);
+      if (!Array.isArray(state.espacosDraft[idx].fotos)) state.espacosDraft[idx].fotos = [];
+      state.espacosDraft[idx].fotos.push(dataUrl);
+      renderizarEspacosEBloqueios();
+      mostrarToast('🖼️ Foto adicionada à galeria!');
+    }
+
+    function removerFotoExtraEspaco(idx, fotoIdx) {
+      sincronizarDraftEspacosDoDOM();
+      state.espacosDraft[idx].fotos.splice(fotoIdx, 1);
+      renderizarEspacosEBloqueios();
+    }
+
+    function abrirModalNovoEspaco() {
+      let fotoTempDataUrl = '';
+      window.carregarFotoModalNovoEspaco = async (ev) => {
+        const file = ev.target.files[0];
+        if (!file) return;
+        fotoTempDataUrl = await comprimirImagemArquivo(file, 720, 0.78);
+        document.getElementById('ne-foto-preview').src = fotoTempDataUrl;
+        document.getElementById('ne-foto-url').value = fotoTempDataUrl;
+        mostrarToast('📷 Foto carregada!');
+      };
+
+      abrirModal({
+        titulo: '+ Incluir Novo Espaço / Área Comum',
+        html: `
+          <div class="space-y-3">
+            <div class="relative rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900 h-32">
+              <img id="ne-foto-preview" src="${FOTO_PADRAO_ESPACO}" class="w-full h-full object-cover" />
+              <label class="absolute bottom-2 right-2 cursor-pointer px-3 py-1.5 rounded-lg bg-amber-500 text-zinc-950 font-bold text-[11px] shadow">
+                📷 Enviar Foto
+                <input type="file" accept="image/*" class="hidden" onchange="carregarFotoModalNovoEspaco(event)" />
+              </label>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-zinc-400 mb-1">Nome do Espaço *</label>
+              <input type="text" id="ne-nome" placeholder="Ex: Espaço Gourmet, Quadra, Piscina..." class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-white" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-1">Capacidade</label>
+                <input type="number" id="ne-cap" value="30" class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-1">Taxa (R$)</label>
+                <input type="number" id="ne-taxa" value="0" class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-1">Cancel. (dias)</label>
+                <input type="number" id="ne-prazo" value="3" class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-zinc-400 mb-1">URL da Foto (opcional)</label>
+              <input type="text" id="ne-foto-url" placeholder="Ou cole o link da imagem" class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-zinc-400 mb-1">Descrição & Regras de Utilização *</label>
+              <textarea id="ne-desc" rows="3" placeholder="Ex: Uso permitido das 08h às 22h. Proibido som automotivo. Entregar o ambiente limpo."
+                class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-white"></textarea>
+            </div>
+          </div>
+        `,
+        botoes: [
+          { label: 'Cancelar' },
+          {
+            label: 'Incluir Espaço',
+            primary: true,
+            keepOpen: true,
+            onClick: async () => {
+              const nome = document.getElementById('ne-nome').value.trim();
+              if (!nome) return mostrarToast('⚠️ Informe o nome do espaço.');
+              sincronizarDraftEspacosDoDOM();
+
+              const novo = {
+                id: 'esp_' + Date.now(),
+                nome,
+                tipo: 'custom',
+                capacidade: Number(document.getElementById('ne-cap').value || 0),
+                taxa: Number(document.getElementById('ne-taxa').value || 0),
+                prazo: Number(document.getElementById('ne-prazo').value || 3),
+                foto_url: document.getElementById('ne-foto-url').value.trim() || FOTO_PADRAO_ESPACO,
+                fotos: [],
+                descricao: document.getElementById('ne-desc').value.trim()
+              };
+
+              state.espacosDraft.push(novo);
+              const condo = getCondoAtivo();
+              const ok = await executarAcao('salvar_espacos', {
+                condominioId: condo.id,
+                espacos: state.espacosDraft,
+                atualizadoPor: state.user.nome
+              });
+              if (ok) {
+                state.espacosDraft = JSON.parse(JSON.stringify(getEspacosCondo(getCondoAtivo())));
+                renderizarEspacosEBloqueios();
+                fecharModal();
+                mostrarToast('✅ Novo espaço incluído com sucesso!');
+              }
+            }
+          }
+        ]
+      });
+    }
+
+    function excluirEspacoCondominio(idx) {
+      sincronizarDraftEspacosDoDOM();
+      const esp = state.espacosDraft[idx];
+      if (!esp) return;
+
+      pedirConfirmacao(
+        'Excluir Espaço',
+        `Deseja remover permanentemente o espaço <strong>${esp.nome}</strong> deste condomínio?`,
+        async () => {
+          state.espacosDraft.splice(idx, 1);
+          const condo = getCondoAtivo();
+          const ok = await executarAcao('salvar_espacos', {
+            condominioId: condo.id,
+            espacos: state.espacosDraft,
+            atualizadoPor: state.user.nome
+          });
+          if (ok) {
+            state.espacosDraft = JSON.parse(JSON.stringify(getEspacosCondo(getCondoAtivo())));
+            renderizarEspacosEBloqueios();
+            mostrarToast(`🗑️ Espaço "${esp.nome}" excluído.`);
+          }
+        }
+      );
+    }
+
     async function salvarEspacosCondominio() {
       const condo = getCondoAtivo();
-      const atuais = getEspacosCondo(condo);
-      const atualizados = atuais.map((e, idx) => ({
-        ...e,
-        nome: document.getElementById(`esp-nome-${idx}`).value.trim() || e.nome,
-        capacidade: Number(document.getElementById(`esp-cap-${idx}`).value || 0),
-        taxa: Number(document.getElementById(`esp-taxa-${idx}`).value || 0),
-        prazo: Number(document.getElementById(`esp-prazo-${idx}`).value || 0),
-        foto_url: document.getElementById(`esp-foto-${idx}`).value.trim(),
-        descricao: document.getElementById(`esp-desc-${idx}`).value.trim()
-      }));
+      sincronizarDraftEspacosDoDOM();
 
-      await executarAcao('salvar_espacos', {
+      const ok = await executarAcao('salvar_espacos', {
         condominioId: condo.id,
-        espacos: atualizados,
+        espacos: state.espacosDraft,
         atualizadoPor: state.user.nome
       });
-      mostrarToast('✅ Espaços atualizados!');
+      if (ok) {
+        state.espacosDraft = JSON.parse(JSON.stringify(getEspacosCondo(getCondoAtivo())));
+        renderizarEspacosEBloqueios();
+        mostrarToast('✅ Espaços, fotos e regras salvos com sucesso!');
+      }
     }
 
     async function criarBloqueioData() {
@@ -2040,11 +2264,13 @@
 
       await executarAcao('criar_bloqueio', { condominioId: condo.id, espacoId, dataEvento, motivo });
       document.getElementById('bloq-motivo').value = '';
+      renderizarEspacosEBloqueios();
       mostrarToast('🔒 Data bloqueada no calendário!');
     }
 
     async function excluirBloqueioData(id) {
       await executarAcao('excluir_bloqueio', { id });
+      renderizarEspacosEBloqueios();
       mostrarToast('🔓 Bloqueio removido.');
     }
 
@@ -2362,28 +2588,73 @@
       document.getElementById('lista-espacos-cards').innerHTML = espacos.map(e => {
         const ativo = e.id === state.espacoSelecionadoId;
         const taxa = Number(e.taxa || 0);
+        const totalFotos = 1 + (Array.isArray(e.fotos) ? e.fotos.length : 0);
+
         return `
           <div onclick="selecionarEspaco('${e.id}')"
-            class="cursor-pointer rounded-2xl border overflow-hidden bg-[#121215] transition ${ativo ? 'border-brand ring-2 ring-amber-500/20' : 'border-zinc-800 hover:border-zinc-700'}">
-            <div class="h-28 bg-zinc-900 relative overflow-hidden">
-              <img src="${e.foto_url || 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=80'}"
-                alt="${e.nome}" class="w-full h-full object-cover" />
-              <span class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-zinc-950/90 text-amber-400 border border-zinc-800">
-                ${taxa > 0 ? `R$ ${taxa.toFixed(2)}` : 'Gratuito'}
-              </span>
-            </div>
-            <div class="p-3.5 space-y-1">
-              <div class="flex items-center justify-between">
-                <h4 class="font-bold text-sm text-white">${e.nome}</h4>
-                <span class="text-[11px] font-semibold text-zinc-400">Até ${e.capacidade} pess.</span>
+            class="cursor-pointer rounded-2xl border overflow-hidden bg-[#121215] flex flex-col justify-between transition ${ativo ? 'border-brand ring-2 ring-amber-500/20' : 'border-zinc-800 hover:border-zinc-700'}">
+            <div>
+              <div class="h-32 bg-zinc-900 relative overflow-hidden">
+                <img src="${e.foto_url || FOTO_PADRAO_ESPACO}"
+                  alt="${e.nome}" class="w-full h-full object-cover" />
+                <span class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-zinc-950/90 text-amber-400 border border-zinc-800">
+                  ${taxa > 0 ? `R$ ${taxa.toFixed(2)}` : 'Gratuito'}
+                </span>
+                ${totalFotos > 1 ? `<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-950/85 text-white">📷 ${totalFotos} fotos</span>` : ''}
               </div>
-              <p class="text-[11px] text-zinc-400 line-clamp-2">${e.descricao || ''}</p>
+              <div class="p-3.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="font-bold text-sm text-white">${e.nome}</h4>
+                  <span class="text-[11px] font-semibold text-zinc-400 shrink-0">Até ${e.capacidade} pess.</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 line-clamp-2">${e.descricao || 'Consulte as regras de utilização.'}</p>
+              </div>
+            </div>
+            <div class="px-3.5 pb-3 pt-1">
+              <button type="button" onclick="event.stopPropagation(); abrirDetalhesEspacoMorador('${e.id}')"
+                class="w-full py-1.5 rounded-lg bg-[#18181c] hover:bg-zinc-800 border border-zinc-800 text-[11px] font-semibold text-brand transition">
+                📷 Fotos & Regras de Utilização
+              </button>
             </div>
           </div>`;
       }).join('');
 
       renderizarCalendario();
       renderizarMinhasReservas();
+    }
+
+    function abrirDetalhesEspacoMorador(espacoId) {
+      const condo = getCondoAtivo();
+      const esp = getEspacosCondo(condo).find(e => e.id === espacoId);
+      if (!esp) return;
+      const todasFotos = [esp.foto_url || FOTO_PADRAO_ESPACO, ...(Array.isArray(esp.fotos) ? esp.fotos : [])];
+
+      abrirModal({
+        titulo: `🏢 ${esp.nome} — Fotos & Regras`,
+        html: `
+          <div class="space-y-3">
+            <div class="rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900 h-48">
+              <img id="modal-esp-foto-grande" src="${todasFotos[0]}" class="w-full h-full object-cover" />
+            </div>
+            ${todasFotos.length > 1 ? `
+              <div class="flex gap-2 overflow-x-auto pb-1">
+                ${todasFotos.map(f => `
+                  <img src="${f}" onclick="document.getElementById('modal-esp-foto-grande').src='${f}'"
+                    class="w-16 h-12 object-cover rounded-lg border border-zinc-700 cursor-pointer hover:border-amber-500 shrink-0" />`).join('')}
+              </div>` : ''}
+            <div class="flex flex-wrap gap-2 text-[11px]">
+              <span class="px-2.5 py-1 rounded-lg bg-[#18181c] border border-zinc-800 text-zinc-300">👥 Capacidade: <strong>${esp.capacidade} pessoas</strong></span>
+              <span class="px-2.5 py-1 rounded-lg bg-[#18181c] border border-zinc-800 text-zinc-300">💰 Taxa: <strong>${Number(esp.taxa) > 0 ? 'R$ ' + Number(esp.taxa).toFixed(2) : 'Gratuita'}</strong></span>
+              <span class="px-2.5 py-1 rounded-lg bg-[#18181c] border border-zinc-800 text-zinc-300">⏳ Cancelamento: <strong>${esp.prazo} dias antes</strong></span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-[#18181c] border border-zinc-800 space-y-1">
+              <p class="font-bold text-white text-[11px] uppercase tracking-wider">📋 Descrição & Regras de Utilização</p>
+              <p class="text-zinc-300 leading-relaxed whitespace-pre-line">${esp.descricao || 'Nenhuma regra específica cadastrada.'}</p>
+            </div>
+          </div>
+        `,
+        botoes: [{ label: 'Entendi', primary: true }]
+      });
     }
 
     function selecionarEspaco(id) {
@@ -2450,6 +2721,7 @@
       document.getElementById('res-data').textContent = formatarDataBR(iso);
       document.getElementById('res-unidade').textContent = `${u.bloco} - Ap ${u.ap}`;
       document.getElementById('res-valor').textContent = taxa > 0 ? `R$ ${taxa.toFixed(2)}` : 'Gratuito';
+      document.getElementById('res-regras-espaco').textContent = esp.descricao || 'Seguir o regulamento interno do condomínio.';
       document.getElementById('res-prazo-cancelamento').textContent = `${prazo} dias`;
       document.getElementById('chk-termo').checked = false;
     }

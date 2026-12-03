@@ -65,6 +65,14 @@ function parsePermissoes(raw) {
   }
 }
 
+function normalizarTelefone(tel) {
+  let digits = String(tel || '').replace(/\D/g, '');
+  if (digits.startsWith('55') && digits.length >= 12) {
+    digits = digits.slice(2);
+  }
+  return digits;
+}
+
 function gerarUnidadesValeVerde() {
   const nomes = [
     'Carlos Eduardo Silva', 'Mariana Costa Lima', 'Roberto Almeida Santos', 'Fernanda Oliveira Souza',
@@ -281,6 +289,10 @@ async function ensureSchemaOnce(sql) {
 }
 
 export default async function handler(req, res) {
+  if (req.method === 'GET' && req.query?.ping === '1') {
+    return res.status(200).json({ ok: true });
+  }
+
   if (!process.env.DATABASE_URL) {
     return res.status(503).json({
       error: 'DATABASE_URL não configurada. Conecte o banco Neon PostgreSQL na Vercel.'
@@ -304,8 +316,9 @@ export default async function handler(req, res) {
         if (condo.ativo === false) {
           return res.status(403).json({ error: 'Portal temporariamente suspenso pela administração.' });
         }
+        // Não expõe nome, WhatsApp nem e-mail antes da validação da unidade
         const [unidades, reservas, bloqueios] = await Promise.all([
-          sql`SELECT id, condominio_id, bloco, ap, proprietario, whatsapp, email, adimplente FROM unidades WHERE condominio_id = ${condo.id} ORDER BY bloco ASC, ap ASC`,
+          sql`SELECT id, condominio_id, bloco, ap, adimplente FROM unidades WHERE condominio_id = ${condo.id} ORDER BY bloco ASC, ap ASC`,
           sql`SELECT * FROM reservas WHERE condominio_id = ${condo.id} ORDER BY data_evento ASC, id DESC`,
           sql`SELECT * FROM bloqueios WHERE condominio_id = ${condo.id} ORDER BY data_evento ASC`
         ]);
@@ -372,6 +385,44 @@ export default async function handler(req, res) {
             permissoes: parsePermissoes(user.permissoes_json)
           }
         });
+      }
+
+      if (action === 'validar_morador') {
+        const cid = parsePgInt(payload.condominioId);
+        const uid = parsePgInt(payload.unidadeId);
+        const telDigitado = normalizarTelefone(payload.whatsapp);
+
+        if (!cid || !uid || telDigitado.length < 10) {
+          return res.status(400).json({ error: 'Informe a unidade e o WhatsApp completo com DDD.' });
+        }
+
+        const rows = await sql`
+          SELECT id, condominio_id, bloco, ap, proprietario, whatsapp, email, adimplente
+          FROM unidades
+          WHERE id = ${uid} AND condominio_id = ${cid}
+          LIMIT 1
+        `;
+
+        if (rows.length === 0) {
+          return res.status(404).json({ error: 'Unidade não encontrada neste condomínio.' });
+        }
+
+        const unidade = rows[0];
+        const telBanco = normalizarTelefone(unidade.whatsapp);
+
+        if (!telBanco) {
+          return res.status(403).json({
+            error: 'Esta unidade não possui WhatsApp cadastrado. Procure a administração para atualizar.'
+          });
+        }
+
+        if (telBanco !== telDigitado) {
+          return res.status(401).json({
+            error: 'Número de WhatsApp não confere com o cadastro desta unidade.'
+          });
+        }
+
+        return res.status(200).json({ ok: true, unidade });
       }
 
       if (action === 'criar_condominio') {

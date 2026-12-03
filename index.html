@@ -7,6 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -572,39 +574,112 @@
         </section>
 
         <!-- MÓDULO: PORTARIA & CONVIDADOS -->
-        <section id="sec-portaria" class="saas-sec hidden bg-[#121215] rounded-2xl border border-zinc-800 p-5 overflow-x-auto">
-          <div class="mb-4">
-            <h3 class="font-bold text-sm text-white">Agenda Operacional & Controle de Chaves</h3>
-            <p class="text-xs text-zinc-400">Confira a lista de convidados cadastrada pelo morador e registre a entrega de chaves.</p>
+        <section id="sec-portaria" class="saas-sec hidden space-y-6">
+          <div class="bg-[#121215] rounded-2xl border border-zinc-800 p-5 overflow-x-auto space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-sm text-white">Agenda Operacional & Controle de Chaves</h3>
+                <p class="text-xs text-zinc-400">Filtre o mês para conferir entregas de chaves, lista de convidados e exportar o relatório mensal em PDF.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="month" id="filtro-mes-portaria" onchange="renderizarPortaria()"
+                  class="rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-xs text-white outline-none" />
+                <button type="button" onclick="document.getElementById('filtro-mes-portaria').value=''; renderizarPortaria();"
+                  class="px-3 py-2 rounded-xl border border-zinc-700 bg-[#18181c] hover:bg-zinc-800 text-zinc-300 text-xs font-semibold">
+                  Todos
+                </button>
+                <button type="button" onclick="exportarRelatorioPortariaPDF()"
+                  class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition">
+                  📄 Exportar PDF (Portaria & Convidados)
+                </button>
+              </div>
+            </div>
+
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
+                  <th class="py-3 px-3">Data</th>
+                  <th class="py-3 px-3">Espaço</th>
+                  <th class="py-3 px-3">Unidade / Morador</th>
+                  <th class="py-3 px-3">Convidados</th>
+                  <th class="py-3 px-3">Chaves / Vistoria</th>
+                  <th class="py-3 px-3">Observação</th>
+                  <th class="py-3 px-3 text-right">Salvar</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-coordenacao" class="divide-y divide-zinc-800/70"></tbody>
+            </table>
           </div>
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
-                <th class="py-3 px-3">Data</th>
-                <th class="py-3 px-3">Espaço</th>
-                <th class="py-3 px-3">Unidade / Morador</th>
-                <th class="py-3 px-3">Convidados</th>
-                <th class="py-3 px-3">Chaves / Vistoria</th>
-                <th class="py-3 px-3">Observação</th>
-                <th class="py-3 px-3 text-right">Salvar</th>
-              </tr>
-            </thead>
-            <tbody id="tabela-coordenacao" class="divide-y divide-zinc-800/70"></tbody>
-          </table>
+
+          <div class="bg-[#121215] rounded-2xl border border-zinc-800 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-sm text-white">Registro Mensal de Convidados no Condomínio (<span id="total-convidados-mes">0</span>)</h3>
+                <p class="text-xs text-zinc-400">Listagem consolidada de todos os visitantes vinculados às reservas confirmadas no período.</p>
+              </div>
+              <input type="text" id="busca-convidado-portaria" oninput="renderizarPortaria()"
+                placeholder="Buscar nome do convidado, documento ou unidade..."
+                class="w-full sm:w-72 rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-xs text-white outline-none" />
+            </div>
+
+            <div class="overflow-x-auto max-h-96 overflow-y-auto border border-zinc-800 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 bg-[#18181c] border-b border-zinc-800 text-[11px] uppercase text-zinc-400">
+                  <tr>
+                    <th class="py-2.5 px-3">Data</th>
+                    <th class="py-2.5 px-3">Convidado</th>
+                    <th class="py-2.5 px-3">Documento</th>
+                    <th class="py-2.5 px-3">Unidade / Titular</th>
+                    <th class="py-2.5 px-3">Espaço</th>
+                    <th class="py-2.5 px-3">Chaves / Status</th>
+                  </tr>
+                </thead>
+                <tbody id="tabela-relatorio-convidados" class="divide-y divide-zinc-800/70"></tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         <!-- MÓDULO: FINANCEIRO ($) -->
-        <section id="sec-financeiro" class="saas-sec hidden bg-[#121215] rounded-2xl border border-zinc-800 p-5">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <section id="sec-financeiro" class="saas-sec hidden bg-[#121215] rounded-2xl border border-zinc-800 p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 class="font-bold text-sm text-white">Lançamentos no Boleto Condominial</h3>
-              <p class="text-xs text-zinc-400">Taxas de reserva e multas por cancelamento fora do prazo.</p>
+              <h3 class="font-bold text-sm text-white">Relatório Financeiro & Lançamentos no Boleto</h3>
+              <p class="text-xs text-zinc-400">Filtre o mês desejado para conferir taxas, multas, pendências e exportar em PDF.</p>
             </div>
-            <div class="bg-[#18181c] border border-zinc-800 px-4 py-2 rounded-xl text-right">
-              <span class="text-[11px] text-zinc-400 block">Pendente de Lançamento</span>
-              <strong class="text-base text-emerald-400" id="total-lancar-boleto">R$ 0,00</strong>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="month" id="filtro-mes-financeiro" onchange="renderizarFinanceiro()"
+                class="rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2 text-xs text-white outline-none" />
+              <button type="button" onclick="document.getElementById('filtro-mes-financeiro').value=''; renderizarFinanceiro();"
+                class="px-3 py-2 rounded-xl border border-zinc-700 bg-[#18181c] hover:bg-zinc-800 text-zinc-300 text-xs font-semibold">
+                Todos
+              </button>
+              <button type="button" onclick="exportarRelatorioFinanceiroPDF()"
+                class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition">
+                📄 Exportar PDF
+              </button>
             </div>
           </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-[#18181c] border border-zinc-800 p-3.5 rounded-xl">
+              <span class="text-[11px] text-zinc-400 block">Receita Total do Período</span>
+              <strong class="text-base text-white" id="fin-kpi-total">R$ 0,00</strong>
+            </div>
+            <div class="bg-[#18181c] border border-zinc-800 p-3.5 rounded-xl">
+              <span class="text-[11px] text-zinc-400 block">Já Lançado no Boleto</span>
+              <strong class="text-base text-emerald-400" id="fin-kpi-lancado">R$ 0,00</strong>
+            </div>
+            <div class="bg-[#18181c] border border-zinc-800 p-3.5 rounded-xl">
+              <span class="text-[11px] text-zinc-400 block">Pendente de Lançamento</span>
+              <strong class="text-base text-amber-400" id="total-lancar-boleto">R$ 0,00</strong>
+            </div>
+            <div class="bg-[#18181c] border border-zinc-800 p-3.5 rounded-xl">
+              <span class="text-[11px] text-zinc-400 block">Lançamentos no Período</span>
+              <strong class="text-base text-zinc-200" id="fin-kpi-qtd">0</strong>
+            </div>
+          </div>
+
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
               <thead>
@@ -883,14 +958,14 @@
         <p class="text-xs text-zinc-300 leading-relaxed" id="texto-aviso-condo"></p>
       </div>
 
-      <!-- Etapa 1: Identificação da Unidade -->
+      <!-- Etapa 1: Identificação da Unidade (Bloco + Apartamento + WhatsApp no Banco) -->
       <div id="card-login-morador" class="max-w-md mx-auto bg-[#121215] rounded-2xl border border-zinc-800 p-6">
         <div class="text-center mb-5">
           <span class="inline-block px-3 py-1 rounded-full bg-brand-soft text-brand border border-brand-soft text-xs font-bold mb-2">
             Portal do Morador • Acesso Verificado
           </span>
           <h2 class="text-lg font-extrabold text-white">Identifique sua Unidade</h2>
-          <p class="text-xs text-zinc-400 mt-1">Selecione seu bloco e apartamento para receber o código de acesso.</p>
+          <p class="text-xs text-zinc-400 mt-1">Selecione sua unidade e informe o WhatsApp cadastrado na administração.</p>
         </div>
 
         <div class="space-y-4">
@@ -902,51 +977,24 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-zinc-400 mb-1">Apartamento</label>
-              <select id="sel-ap" onchange="mostrarProprietarioPreview()"
+              <select id="sel-ap"
                 class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2.5 text-sm text-white outline-none"></select>
             </div>
           </div>
 
-          <div class="bg-[#18181c] border border-zinc-800 rounded-xl p-3.5 space-y-1">
-            <p class="text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Titular Cadastrado</p>
-            <p id="preview-proprietario" class="text-sm font-bold text-white">—</p>
-            <div class="flex flex-wrap gap-3 pt-1 text-xs text-zinc-400">
-              <span id="preview-whatsapp">📱 —</span>
-              <span id="preview-email">✉️ —</span>
-            </div>
-          </div>
-
           <div>
-            <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Canal para envio do código:</label>
-            <div class="grid grid-cols-2 gap-2.5">
-              <button type="button" onclick="selecionarCanalValidacao('whatsapp')" id="btn-canal-whatsapp"
-                class="py-2.5 px-3 rounded-xl border-2 border-brand bg-brand-soft text-brand text-xs font-bold transition">
-                WhatsApp
-              </button>
-              <button type="button" onclick="selecionarCanalValidacao('email')" id="btn-canal-email"
-                class="py-2.5 px-3 rounded-xl border border-zinc-800 bg-[#18181c] text-zinc-400 text-xs font-semibold transition">
-                E-mail
-              </button>
-            </div>
+            <label class="block text-xs font-semibold text-zinc-400 mb-1">WhatsApp Cadastrado (com DDD)</label>
+            <input type="tel" id="input-whatsapp-login" placeholder="(82) 99999-9999"
+              oninput="aplicarMascaraTelefone(this)"
+              onkeydown="if(event.key==='Enter') validarMoradorNoBanco()"
+              class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3.5 py-2.5 text-sm text-white outline-none focus:border-brand" />
+            <p class="text-[11px] text-zinc-500 mt-1">A validação é feita diretamente com o cadastro da sua unidade no banco de dados.</p>
           </div>
 
-          <button type="button" onclick="enviarCodigoValidacao()"
-            class="w-full bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-2.5 rounded-xl text-sm transition">
-            Enviar Código de Verificação
+          <button type="button" onclick="validarMoradorNoBanco()"
+            class="w-full bg-brand hover:opacity-95 font-extrabold py-3 rounded-xl text-sm transition shadow-sm">
+            Validar e Acessar Reservas
           </button>
-
-          <div id="box-codigo-validacao" class="hidden pt-3 border-t border-zinc-800 space-y-3">
-            <div class="bg-brand-soft border border-brand-soft rounded-xl p-3 text-xs text-zinc-200" id="aviso-envio-token"></div>
-            <div>
-              <label class="block text-xs font-semibold text-zinc-400 mb-1">Código de 6 dígitos</label>
-              <input type="text" id="input-token-acesso" maxlength="6" placeholder="000000"
-                class="w-full rounded-xl border border-zinc-800 bg-[#18181c] px-3 py-2.5 text-center text-base font-mono font-bold tracking-[0.35em] text-white outline-none" />
-            </div>
-            <button type="button" onclick="validarCodigoEEntrar()"
-              class="w-full bg-brand hover:opacity-95 font-extrabold py-3 rounded-xl text-sm transition shadow-sm">
-              Validar e Acessar Reservas
-            </button>
-          </div>
         </div>
       </div>
 
@@ -1088,10 +1136,8 @@
       menuSaasAtivo: 'dashboard',
       espacosDraft: [],
       paginaUnidades: 1,
-      canalValidacao: 'whatsapp',
-      tokenGerado: null,
-      unidadePendenteValidacaoId: null,
       unidadeLogadaId: null,
+      unidadeLogadaDados: null,
       espacoSelecionadoId: null,
       mesCalendario: new Date().getMonth(),
       anoCalendario: new Date().getFullYear(),
@@ -1146,6 +1192,10 @@
         state.condominios = parsed.condominios;
         state.perfis = parsed.perfis || [];
         state.unidades = parsed.unidades || [];
+        if (state.unidadeLogadaDados) {
+          const idxLog = state.unidades.findIndex(u => u.id === state.unidadeLogadaDados.id);
+          if (idxLog >= 0) state.unidades[idxLog] = { ...state.unidades[idxLog], ...state.unidadeLogadaDados };
+        }
         state.reservas = parsed.reservas || [];
         state.bloqueios = parsed.bloqueios || [];
         return true;
@@ -1550,6 +1600,10 @@
         state.condominios = data.condominios || [];
         state.perfis = data.perfis || [];
         state.unidades = data.unidades || [];
+        if (state.unidadeLogadaDados) {
+          const idxLog = state.unidades.findIndex(u => u.id === state.unidadeLogadaDados.id);
+          if (idxLog >= 0) state.unidades[idxLog] = { ...state.unidades[idxLog], ...state.unidadeLogadaDados };
+        }
         state.reservas = data.reservas || [];
         state.bloqueios = data.bloqueios || [];
         salvarCacheLocal();
@@ -2229,50 +2283,151 @@
         : '<p class="text-xs text-zinc-500 py-3">Nenhuma reserva futura agendada.</p>';
     }
 
-    // --- Portaria ---
-    function renderizarPortaria() {
+    // --- Portaria & Relatório Mensal de Convidados ---
+    function formatarMesLabel(mesIso) {
+      if (!mesIso) return 'Todos os Períodos';
+      const [ano, mes] = mesIso.split('-');
+      return new Date(Number(ano), Number(mes) - 1, 1)
+        .toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    }
+
+    function getReservasPortariaFiltradas() {
+      const inputMes = document.getElementById('filtro-mes-portaria');
+      if (inputMes && !inputMes.dataset.init) {
+        inputMes.value = new Date().toISOString().slice(0, 7);
+        inputMes.dataset.init = '1';
+      }
+      const mes = inputMes ? inputMes.value : '';
+      const confirmadas = getReservasAtivas().filter(r => r.status === 'confirmada');
+      return mes ? confirmadas.filter(r => (r.data_evento || '').startsWith(mes)) : confirmadas;
+    }
+
+    function getRegistroConvidadosFiltrado() {
       const condo = getCondoAtivo();
       const espacos = getEspacosCondo(condo);
       const unids = getUnidadesAtivas();
-      const confirmadas = getReservasAtivas().filter(r => r.status === 'confirmada');
-      const tbody = document.getElementById('tabela-coordenacao');
+      const confirmadas = getReservasPortariaFiltradas();
+      const termo = (document.getElementById('busca-convidado-portaria')?.value || '').trim().toLowerCase();
 
-      if (!confirmadas.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-xs text-zinc-500">Nenhuma reserva confirmada neste condomínio.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = confirmadas.map(r => {
+      const registros = [];
+      confirmadas.forEach(r => {
         const u = unids.find(x => x.id === r.unidade_id) || { bloco: '?', ap: '?', proprietario: '—' };
         const esp = espacos.find(e => e.id === r.espaco_id) || { nome: r.espaco_id };
         let convidados = [];
         try { convidados = JSON.parse(r.convidados_json || '[]'); } catch {}
 
-        return `
-          <tr>
-            <td class="py-3 px-3 font-bold text-white">${formatarDataBR(r.data_evento)}</td>
-            <td class="py-3 px-3 text-zinc-300">${esp.nome}</td>
-            <td class="py-3 px-3"><strong class="text-white">${u.bloco} - Ap ${u.ap}</strong><span class="block text-xs text-zinc-400">${u.proprietario}</span></td>
-            <td class="py-3 px-3">
-              <button onclick="verConvidadosPortaria(${r.id})" class="px-2.5 py-1 rounded-lg bg-[#18181c] hover:bg-zinc-800 border border-zinc-700 text-amber-400 text-xs font-semibold">
-                👥 Ver Lista (${convidados.length})
-              </button>
-            </td>
-            <td class="py-3 px-3">
-              <label class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-300 cursor-pointer">
-                <input type="checkbox" id="chk-chave-${r.id}" ${r.chaves_entregues ? 'checked' : ''} class="rounded" />
-                <span>Chaves / Vistoria</span>
-              </label>
-            </td>
-            <td class="py-3 px-3">
-              <input type="text" id="obs-port-${r.id}" value="${r.observacao_portaria || ''}" placeholder="Anotações..."
-                class="w-full rounded-lg border border-zinc-800 bg-[#18181c] px-2.5 py-1.5 text-xs text-white" />
-            </td>
-            <td class="py-3 px-3 text-right">
-              <button onclick="salvarPortaria(${r.id})" class="px-3 py-1.5 bg-amber-500 text-zinc-950 rounded-lg text-xs font-bold">Salvar</button>
-            </td>
-          </tr>`;
-      }).join('');
+        convidados.forEach(c => {
+          const linha = {
+            data: formatarDataBR(r.data_evento),
+            convidado: c.nome || '—',
+            doc: c.doc || 'Não informado',
+            unidade: `${u.bloco} - Ap ${u.ap}`,
+            titular: u.proprietario,
+            espaco: esp.nome,
+            chaves: r.chaves_entregues ? 'Chaves OK / Realizado' : 'Agendado'
+          };
+          if (!termo ||
+              linha.convidado.toLowerCase().includes(termo) ||
+              linha.doc.toLowerCase().includes(termo) ||
+              linha.unidade.toLowerCase().includes(termo) ||
+              linha.titular.toLowerCase().includes(termo)) {
+            registros.push(linha);
+          }
+        });
+      });
+
+      return registros;
+    }
+
+    function renderizarPortaria() {
+      const condo = getCondoAtivo();
+      const espacos = getEspacosCondo(condo);
+      const unids = getUnidadesAtivas();
+      const confirmadas = getReservasPortariaFiltradas();
+      const tbody = document.getElementById('tabela-coordenacao');
+
+      if (!confirmadas.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-xs text-zinc-500">Nenhuma reserva confirmada neste período.</td></tr>`;
+      } else {
+        tbody.innerHTML = confirmadas.map(r => {
+          const u = unids.find(x => x.id === r.unidade_id) || { bloco: '?', ap: '?', proprietario: '—' };
+          const esp = espacos.find(e => e.id === r.espaco_id) || { nome: r.espaco_id };
+          let convidados = [];
+          try { convidados = JSON.parse(r.convidados_json || '[]'); } catch {}
+
+          return `
+            <tr>
+              <td class="py-3 px-3 font-bold text-white">${formatarDataBR(r.data_evento)}</td>
+              <td class="py-3 px-3 text-zinc-300">${esp.nome}</td>
+              <td class="py-3 px-3"><strong class="text-white">${u.bloco} - Ap ${u.ap}</strong><span class="block text-xs text-zinc-400">${u.proprietario}</span></td>
+              <td class="py-3 px-3">
+                <button onclick="verConvidadosPortaria(${r.id})" class="px-2.5 py-1 rounded-lg bg-[#18181c] hover:bg-zinc-800 border border-zinc-700 text-amber-400 text-xs font-semibold">
+                  👥 Ver Lista (${convidados.length})
+                </button>
+              </td>
+              <td class="py-3 px-3">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-300 cursor-pointer">
+                  <input type="checkbox" id="chk-chave-${r.id}" ${r.chaves_entregues ? 'checked' : ''} class="rounded" />
+                  <span>Chaves / Vistoria</span>
+                </label>
+              </td>
+              <td class="py-3 px-3">
+                <input type="text" id="obs-port-${r.id}" value="${r.observacao_portaria || ''}" placeholder="Anotações..."
+                  class="w-full rounded-lg border border-zinc-800 bg-[#18181c] px-2.5 py-1.5 text-xs text-white" />
+              </td>
+              <td class="py-3 px-3 text-right">
+                <button onclick="salvarPortaria(${r.id})" class="px-3 py-1.5 bg-amber-500 text-zinc-950 rounded-lg text-xs font-bold">Salvar</button>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      const registros = getRegistroConvidadosFiltrado();
+      const totalEl = document.getElementById('total-convidados-mes');
+      const tabConv = document.getElementById('tabela-relatorio-convidados');
+      if (totalEl) totalEl.textContent = registros.length;
+      if (tabConv) {
+        tabConv.innerHTML = registros.length
+          ? registros.map(reg => `
+              <tr>
+                <td class="py-2.5 px-3 font-semibold text-white">${reg.data}</td>
+                <td class="py-2.5 px-3 font-bold text-amber-400">${reg.convidado}</td>
+                <td class="py-2.5 px-3 text-zinc-300">${reg.doc}</td>
+                <td class="py-2.5 px-3"><strong class="text-white">${reg.unidade}</strong><span class="block text-[11px] text-zinc-400">${reg.titular}</span></td>
+                <td class="py-2.5 px-3 text-zinc-300">${reg.espaco}</td>
+                <td class="py-2.5 px-3 text-zinc-400">${reg.chaves}</td>
+              </tr>`).join('')
+          : `<tr><td colspan="6" class="py-6 text-center text-xs text-zinc-500">Nenhum convidado registrado para o período selecionado.</td></tr>`;
+      }
+    }
+
+    function exportarRelatorioPortariaPDF() {
+      if (!window.jspdf) return mostrarToast('❌ Biblioteca de PDF não carregada.');
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+      const condo = getCondoAtivo();
+      const mesSel = document.getElementById('filtro-mes-portaria')?.value || '';
+      const registros = getRegistroConvidadosFiltrado();
+
+      doc.setFontSize(15);
+      doc.text(`Relatório Mensal de Portaria & Convidados — ${condo.nome}`, 14, 16);
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text(`Período: ${formatarMesLabel(mesSel)}   |   Total de Visitantes: ${registros.length}   |   Emitido em: ${new Date().toLocaleString('pt-BR')}`, 14, 23);
+
+      doc.autoTable({
+        startY: 30,
+        head: [['Data', 'Convidado', 'Documento', 'Unidade', 'Titular', 'Espaço', 'Status']],
+        body: registros.length
+          ? registros.map(r => [r.data, r.convidado, r.doc, r.unidade, r.titular, r.espaco, r.chaves])
+          : [['—', 'Nenhum convidado registrado neste período', '', '', '', '', '']],
+        styles: { fontSize: 9 },
+        headStyles: { fillColor: [24, 24, 27], textColor: [245, 158, 11] }
+      });
+
+      doc.save(`portaria-convidados-${condo.slug}-${mesSel || 'todos'}.pdf`);
+      mostrarToast('📄 Relatório de portaria e convidados em PDF gerado!');
     }
 
     function verConvidadosPortaria(reservaId) {
@@ -2295,19 +2450,36 @@
       mostrarToast('🔑 Registro da portaria salvo!');
     }
 
-    // --- Financeiro ---
+    // --- Financeiro & Relatório Mensal ---
+    function getReservasFinanceiroFiltradas() {
+      const inputMes = document.getElementById('filtro-mes-financeiro');
+      if (inputMes && !inputMes.dataset.init) {
+        inputMes.value = new Date().toISOString().slice(0, 7);
+        inputMes.dataset.init = '1';
+      }
+      const mes = inputMes ? inputMes.value : '';
+      const todas = getReservasAtivas();
+      return mes ? todas.filter(r => (r.data_evento || '').startsWith(mes)) : todas;
+    }
+
     function renderizarFinanceiro() {
       const condo = getCondoAtivo();
       const espacos = getEspacosCondo(condo);
       const unids = getUnidadesAtivas();
-      const res = getReservasAtivas();
+      const res = getReservasFinanceiroFiltradas();
+      let totalPeriodo = 0;
+      let totalLancado = 0;
       let totalPendente = 0;
 
       document.getElementById('tabela-lancamentos-gestao').innerHTML = res.map(r => {
         const u = unids.find(x => x.id === r.unidade_id) || { bloco: '?', ap: '?', proprietario: '—' };
         const esp = espacos.find(e => e.id === r.espaco_id) || { nome: r.espaco_id };
-        const val = Number(r.valor);
-        if (val > 0 && !r.lancado_boleto) totalPendente += val;
+        const val = Number(r.valor || 0);
+        if (val > 0) {
+          totalPeriodo += val;
+          if (r.lancado_boleto) totalLancado += val;
+          else totalPendente += val;
+        }
 
         const st = r.status === 'confirmada'
           ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-semibold">Confirmada</span>'
@@ -2321,13 +2493,72 @@
             <td class="py-3 px-3"><strong class="text-white">${u.bloco} - Ap ${u.ap}</strong><span class="block text-xs text-zinc-400">${u.proprietario}</span></td>
             <td class="py-3 px-3 text-zinc-300">${esp.nome}</td>
             <td class="py-3 px-3">${st}</td>
-            <td class="py-3 px-3 font-bold text-white">R$ ${val.toFixed(2)}<span class="block text-[10px] font-normal text-zinc-400">${r.observacao_financeira}</span></td>
+            <td class="py-3 px-3 font-bold text-white">R$ ${val.toFixed(2)}<span class="block text-[10px] font-normal text-zinc-400">${r.observacao_financeira || ''}</span></td>
             <td class="py-3 px-3 text-xs">${val === 0 ? '—' : r.lancado_boleto ? '<span class="text-emerald-400 font-semibold">✔ Lançado</span>' : '<span class="text-amber-400 font-semibold">⏳ Pendente</span>'}</td>
             <td class="py-3 px-3 text-right">${val > 0 && !r.lancado_boleto ? `<button onclick="marcarLancadoBoleto(${r.id})" class="px-3 py-1 bg-amber-500 text-zinc-950 rounded-lg text-xs font-bold">Lançar Boleto $</button>` : ''}</td>
           </tr>`;
-      }).join('') || `<tr><td colspan="7" class="py-6 text-center text-xs text-zinc-500">Nenhum lançamento registrado.</td></tr>`;
+      }).join('') || `<tr><td colspan="7" class="py-6 text-center text-xs text-zinc-500">Nenhum lançamento encontrado neste período.</td></tr>`;
 
+      const kpiTotal = document.getElementById('fin-kpi-total');
+      const kpiLanc = document.getElementById('fin-kpi-lancado');
+      const kpiQtd = document.getElementById('fin-kpi-qtd');
+      if (kpiTotal) kpiTotal.textContent = `R$ ${totalPeriodo.toFixed(2)}`;
+      if (kpiLanc) kpiLanc.textContent = `R$ ${totalLancado.toFixed(2)}`;
+      if (kpiQtd) kpiQtd.textContent = `${res.length} registro(s)`;
       document.getElementById('total-lancar-boleto').textContent = `R$ ${totalPendente.toFixed(2)}`;
+    }
+
+    function exportarRelatorioFinanceiroPDF() {
+      if (!window.jspdf) return mostrarToast('❌ Biblioteca de PDF não carregada.');
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+      const condo = getCondoAtivo();
+      const espacos = getEspacosCondo(condo);
+      const unids = getUnidadesAtivas();
+      const res = getReservasFinanceiroFiltradas();
+      const mesSel = document.getElementById('filtro-mes-financeiro')?.value || '';
+
+      let totalPeriodo = 0, totalLancado = 0, totalPendente = 0;
+      const linhas = res.map(r => {
+        const u = unids.find(x => x.id === r.unidade_id) || { bloco: '?', ap: '?', proprietario: '—' };
+        const esp = espacos.find(e => e.id === r.espaco_id) || { nome: r.espaco_id };
+        const val = Number(r.valor || 0);
+        if (val > 0) {
+          totalPeriodo += val;
+          if (r.lancado_boleto) totalLancado += val;
+          else totalPendente += val;
+        }
+        const statusTxt = r.status === 'confirmada' ? 'Confirmada' : r.status === 'cancelada_com_multa' ? 'Multa Cancelamento' : 'Cancelada';
+        const boletoTxt = val === 0 ? 'Isento' : r.lancado_boleto ? 'Lançado' : 'Pendente';
+        return [
+          formatarDataBR(r.data_evento),
+          `${u.bloco} - Ap ${u.ap}`,
+          u.proprietario,
+          esp.nome,
+          statusTxt,
+          `R$ ${val.toFixed(2)}`,
+          boletoTxt
+        ];
+      });
+
+      doc.setFontSize(15);
+      doc.text(`Relatório Financeiro — ${condo.nome}`, 14, 16);
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text(`Período: ${formatarMesLabel(mesSel)}   |   Emitido em: ${new Date().toLocaleString('pt-BR')}`, 14, 23);
+      doc.text(`Total: R$ ${totalPeriodo.toFixed(2)}   |   Lançado: R$ ${totalLancado.toFixed(2)}   |   Pendente: R$ ${totalPendente.toFixed(2)}`, 14, 29);
+
+      doc.autoTable({
+        startY: 35,
+        head: [['Data', 'Unidade', 'Proprietário', 'Espaço', 'Status', 'Valor', 'Boleto']],
+        body: linhas.length ? linhas : [['—', 'Nenhum lançamento neste período', '', '', '', '', '']],
+        styles: { fontSize: 9 },
+        headStyles: { fillColor: [24, 24, 27], textColor: [245, 158, 11] }
+      });
+
+      doc.save(`financeiro-${condo.slug}-${mesSel || 'todos'}.pdf`);
+      mostrarToast('📄 Relatório financeiro em PDF gerado!');
     }
 
     async function marcarLancadoBoleto(id) {
@@ -3018,63 +3249,65 @@
       const selAp = document.getElementById('sel-ap');
       const atualAp = Number(selAp.value);
       selAp.innerHTML = filtradas.map(u => `<option value="${u.id}" ${u.id === atualAp ? 'selected' : ''}>Ap ${u.ap}</option>`).join('');
-      mostrarProprietarioPreview();
     }
 
-    function mostrarProprietarioPreview() {
-      const id = Number(document.getElementById('sel-ap').value);
-      const u = state.unidades.find(x => x.id === id);
-      document.getElementById('preview-proprietario').textContent = u ? u.proprietario : '—';
-      document.getElementById('preview-whatsapp').textContent = u ? `📱 ${mascararWhatsapp(u.whatsapp)}` : '📱 —';
-      document.getElementById('preview-email').textContent = u ? `✉️ ${mascararEmail(u.email)}` : '✉️ —';
-      document.getElementById('box-codigo-validacao').classList.add('hidden');
-      state.tokenGerado = null;
+    function aplicarMascaraTelefone(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 11);
+      if (v.length > 6) v = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
+      else if (v.length > 2) v = `(${v.slice(0, 2)}) ${v.slice(2)}`;
+      input.value = v;
     }
 
-    function selecionarCanalValidacao(canal) {
-      state.canalValidacao = canal;
-      const zap = canal === 'whatsapp';
-      document.getElementById('btn-canal-whatsapp').className = zap
-        ? 'py-2.5 px-3 rounded-xl border-2 border-brand bg-brand-soft text-brand text-xs font-bold transition'
-        : 'py-2.5 px-3 rounded-xl border border-zinc-800 bg-[#18181c] text-zinc-400 text-xs font-semibold transition';
-      document.getElementById('btn-canal-email').className = !zap
-        ? 'py-2.5 px-3 rounded-xl border-2 border-brand bg-brand-soft text-brand text-xs font-bold transition'
-        : 'py-2.5 px-3 rounded-xl border border-zinc-800 bg-[#18181c] text-zinc-400 text-xs font-semibold transition';
-    }
+    async function validarMoradorNoBanco() {
+      const unidadeId = Number(document.getElementById('sel-ap').value);
+      const whatsapp = document.getElementById('input-whatsapp-login').value.trim();
 
-    function enviarCodigoValidacao() {
-      const id = Number(document.getElementById('sel-ap').value);
-      const u = state.unidades.find(x => x.id === id);
-      if (!u) return mostrarToast('⚠️ Selecione uma unidade.');
+      if (!unidadeId) return mostrarToast('⚠️ Selecione seu bloco e apartamento.');
+      if (whatsapp.replace(/\D/g, '').length < 10) return mostrarToast('⚠️ Informe o WhatsApp completo com DDD.');
 
-      const codigo = String(Math.floor(100000 + Math.random() * 900000));
-      state.tokenGerado = codigo;
-      state.unidadePendenteValidacaoId = u.id;
-      const canalNome = state.canalValidacao === 'whatsapp' ? 'WhatsApp' : 'E-mail';
-      const destino = state.canalValidacao === 'whatsapp' ? mascararWhatsapp(u.whatsapp) : mascararEmail(u.email);
+      setSyncStatus(true, 'Validando cadastro...');
+      try {
+        const resp = await fetch('/api/db', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'validar_morador',
+            payload: {
+              condominioId: state.condominioAtivoId,
+              unidadeId,
+              whatsapp
+            }
+          })
+        });
 
-      document.getElementById('box-codigo-validacao').classList.remove('hidden');
-      document.getElementById('aviso-envio-token').innerHTML =
-        `Código enviado via <strong>${canalNome}</strong> (${destino}).<br><span class="text-[11px] text-zinc-400">Código gerado: <strong class="text-white">${codigo}</strong></span>`;
-      document.getElementById('input-token-acesso').value = codigo;
-    }
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.unidade) {
+          return mostrarToast(`❌ ${data.error || 'WhatsApp não confere com o cadastro.'}`);
+        }
 
-    function validarCodigoEEntrar() {
-      const id = Number(document.getElementById('sel-ap').value);
-      const digitado = document.getElementById('input-token-acesso').value.trim();
-      if (!state.tokenGerado || state.unidadePendenteValidacaoId !== id || digitado !== state.tokenGerado) {
-        return mostrarToast('❌ Código inválido.');
+        state.unidadeLogadaDados = data.unidade;
+        const idx = state.unidades.findIndex(u => u.id === data.unidade.id);
+        if (idx >= 0) state.unidades[idx] = data.unidade;
+        else state.unidades.push(data.unidade);
+
+        state.unidadeLogadaId = data.unidade.id;
+        document.getElementById('card-login-morador').classList.add('hidden');
+        document.getElementById('area-logada-morador').classList.remove('hidden');
+        renderizarAreaLogadaMorador();
+        mostrarToast(`✅ Bem-vindo(a), ${data.unidade.proprietario}!`);
+      } catch {
+        mostrarToast('❌ Erro de conexão ao validar cadastro.');
+      } finally {
+        setSyncStatus(false);
       }
-      state.unidadeLogadaId = id;
-      state.tokenGerado = null;
-      document.getElementById('card-login-morador').classList.add('hidden');
-      document.getElementById('area-logada-morador').classList.remove('hidden');
-      renderizarAreaLogadaMorador();
     }
 
     function sairMorador() {
       state.unidadeLogadaId = null;
+      state.unidadeLogadaDados = null;
       state.dataSelecionada = null;
+      const inp = document.getElementById('input-whatsapp-login');
+      if (inp) inp.value = '';
       document.getElementById('card-login-morador').classList.remove('hidden');
       document.getElementById('area-logada-morador').classList.add('hidden');
     }
